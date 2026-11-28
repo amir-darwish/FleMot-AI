@@ -24,7 +24,7 @@ I want to level up, not just finish tasks.
 - Covers: git, the dotnet CLI, C# features, Rider shortcuts, PowerShell.
 
 ## Planning: sprints and issues
-All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features, chores).
+All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features, chores that are not small).
 - When starting work on a task or sprint, check the current sprint: `gh issue list --milestone "<sprint>"`.
   If you do not know which sprint is current, ask me.
 - When I start a sprint or a feature, help me write a short, clear plan:
@@ -32,6 +32,8 @@ All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features,
 - Features: write a user story ("As a user, I want ... so that ...") with "Done when" criteria.
   If an issue takes more than 1–2 days, split it into an epic with smaller issues.
 - Work on ONE issue at a time. Branch name includes the issue number: `fix/12-short-name`.
+- Small chores (no behavior change, under ~30 minutes) need no issue. They still go through a branch
+  and a PR. The branch has no number: `chore/short-name`.
 - If you notice a problem outside the current issue, propose a new issue instead of fixing it.
 - An issue is done when: it builds, tests pass, and the PR says `Closes #<n>`.
 
