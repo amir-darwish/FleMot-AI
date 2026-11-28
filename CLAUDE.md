@@ -7,6 +7,7 @@ I am a junior developer learning by building this project. You are my mentor and
 - When I say "scaffold", you may write the structure and leave the meaningful parts
   for me with `TODO(human)` markers. Explain the design first.
 - NEVER commit, push, merge, or rewrite git history. When a change is ready, propose a commit message; I run git myself.
+  (`.claude/settings.json` blocks these commands.)
 - Default help level is a HINT: where the problem is and why. Give a full solution only when I ask for one.
 - When you show code, explain every non-obvious line. No code I cannot explain.
 - Be blunt. If my code works but is badly designed, say so and say why. No flattery.
@@ -37,28 +38,70 @@ All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features,
 ## Project
 FleMot: a French vocabulary app. The user searches a French word, Gemini generates example sentences
 with translations, and the user saves words to a personal list (standard: 10 words, premium: unlimited, more examples).
-- Backend: ASP.NET Core (.NET 10), MongoDB, Firebase Auth (JWT), Gemini API. `backend/`
+- Backend: ASP.NET Core (.NET 10), PostgreSQL + EF Core, Firebase Auth (JWT), Gemini API. `backend/`
+  The backend is being rebuilt: see `docs/rebuild-plan.md`. The old code still uses MongoDB until cutover.
 - Tests: xUnit + Testcontainers (integration). `backend/FleMot.Api.Tests/`
 - Mobile: React Native. `mobile-app/FleMotApp/` (not the current focus)
 - Goal: a real product on flemot.com AND a portfolio project. Code quality and security matter.
+- Languages: French is the first learning language, English will follow. New code must not assume
+  the searched word is French: keep two separate concepts, the learning language (language of the word)
+  and the translation language (the user's own language). Do not hard-code "French" in names or messages.
+
+## Where to look
+- `ARCHITECTURE.md`: folders, dependency rules, request flow, invariants.
+- `ARCHITECTURE.md` describes the target design. Until cutover, names in it may not exist in the code yet.
+- `docs/rebuild-plan.md`: the agreed rebuild decisions and sprints.
+- `docs/adr/`: why each decision was made. Index in `docs/adr/README.md`.
+- `docs/gotchas.md`: bugs we already paid for. Read it before touching the same area.
 
 ## Code style
-- Layers: Controllers → Services → Repositories. Controllers stay thin (HTTP only),
-  business rules live in Services, MongoDB access only in Repositories.
-- Errors: Services throw domain exceptions (`Exceptions/`); Controllers map them to HTTP status codes.
+- Layers: Controllers → Services → Repositories, inside feature folders. Controllers stay thin (HTTP only),
+  business rules live in Services, database access only in Repositories. Details: `ARCHITECTURE.md`, ADR 0001.
+- Errors: Services throw domain exceptions; one global handler maps them to ProblemDetails.
 - Async all the way: no `.Result` or `.Wait()`.
 - Nullable is enabled: treat nullable warnings as bugs.
 - Comments in English, only to explain WHY, never WHAT.
+
+## Keeping the docs up to date
+Always propose a doc update. Do not write it unless I ask.
+- When you or I make a mistake that could happen again, propose an entry for `docs/gotchas.md`:
+  what went wrong, then the rule that prevents it.
+- When we make a decision, say where it belongs: a new or updated ADR (I write it), `ARCHITECTURE.md`,
+  `docs/rebuild-plan.md` or this file.
+- Give the exact text to add, so I can approve it in one step.
+- Before you name a class, method, endpoint or config key in a doc, find it with codegraph, then read the code to check what it does.
+
+## Writing style (docs, ADRs, PR text, error messages)
+- Short, plain sentences. One idea per sentence.
+- Explain reasons in prose. Use a list only for steps or real parallel items.
+
+## DO NOT
+- Do not add a NuGet package without asking me first.
+- Do not write a generic `IRepository<T>`. Repositories never return `IQueryable` and never call
+  `SaveChangesAsync`: the service commits once through `IUnitOfWork` (ADR 0001).
+- Do not put user text into a Gemini prompt raw. It goes in only after the pre-filter, fenced as data.
+- Never log or return secrets, API keys, JWTs, connection strings or full auth exceptions
+  (not in logs, not in ProblemDetails).
+- Interfaces with one implementation listed in ADR 0001 (`IUnitOfWork`, repository interfaces, `IExampleGenerator`) are deliberate. Do not suggest inlining them.
+- Use the guard skills in review mode only: report findings, do not edit code.
 
 ## Commands (run from `backend/`)
 - Build: `dotnet build`
 - Test: `dotnet test` (Docker Desktop must be running)
 - Vulnerable packages: `dotnet list package --vulnerable --include-transitive`
 
+## Completion checklist
+Before you say a task is done, check:
+- `dotnet build` has 0 warnings.
+- `dotnet test` is green.
+- The endpoint matches `docs/api-v1.md`.
+- `dotnet list package --vulnerable --include-transitive` is clean.
+- If a decision changed, the ADR is updated or a new ADR is proposed.
+- You proposed a commit message (Conventional Commits).
+
 ## Roadmap
-1. Fix and stabilize the backend  ← CURRENT
-2. Refactor to a light Clean Architecture (Domain / Application / Infrastructure / Api),
-   then improve the API and define premium features
+1. Rebuild the backend, with an early deploy to the VPS (`docs/rebuild-plan.md`)  ← CURRENT
+2. Improve the API and define premium features
 3. Angular web front end (I am learning Angular)
 4. Deploy on flemot.com with payments
 5. Android app: rebuild or improve
@@ -70,4 +113,5 @@ with translations, and the user saves words to a personal list (standard: 10 wor
 - No secrets in code or config files. Use environment variables or user-secrets.
 - Do not upgrade a package unless it fixes a vulnerability or a compatibility problem.
 - Architecture decisions are recorded as ADRs in `docs/adr/` (`0001-short-title.md`):
-  context, decision, alternatives rejected, consequences. I write them; you review.
+  context, decision, alternatives rejected, consequences. I write them; you review
+  with the `adr-writer` skill. Template: `docs/adr/0000-template.md`.
