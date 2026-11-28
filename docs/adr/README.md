@@ -5,3 +5,4 @@ To add one, copy `0000-template.md` to the next number, fill it in, and add a li
 
 | ADR | Title | Status | Date |
 |---|---|---|---|
+| [0001](0001-architecture.md) | One project with feature folders and repositories | Proposed | 2026-11-28 |
