@@ -1,0 +1,175 @@
+# FleMot backend rebuild – plan
+
+## Context
+The current backend (`backend/FleMot.Api`) works, but it feels like spaghetti:
+- Business rules leak into the wrong places. Search creates users, controllers catch exceptions themselves, and `GeminiService` decides what an "invalid word" is.
+- "French" is hard-coded in 6 places.
+- Saving a word is not atomic, and there are no DB indexes.
+- There is no global error handling. Swagger is exposed in Production. Logging uses `Console.WriteLine`.
+
+Issue #9 was paused on 2026-11-28 so the backend can be rebuilt feature by feature instead of patched. The rebuilt backend will serve **several clients** (React Native mobile and an Angular web app). It must be ready for future features: more languages, quizzes, audio (TTS) and premium, and it must keep AI costs under control as users grow.
+
+Goal: a simple, consistent backend with written rules (ADRs), built by me (junior developer), reviewed by Claude.
+
+## Decisions agreed
+- **Strategy:** Strangler Fig inside the existing solution. New code goes in under `/api/v1`, one feature at a time. The old code is deleted at cutover.
+- **API contract:** free to break. The API is a product contract for mobile and web, and must contain no client-specific logic.
+- **Endpoints:** Controllers, not Minimal APIs.
+- **Hosting:** a small VPS (a few euros per month) with Docker Compose. It runs the API, PostgreSQL and Caddy (reverse proxy with automatic HTTPS).
+- **Database:** PostgreSQL + EF Core.
+  - The current MongoDB holds only local test data, so nothing is migrated.
+  - Both databases run side by side until cutover; MongoDB is then removed completely.
+- **Structure:** one project with feature folders and repositories.
+  - Folders: `Features/{Users,Search,Words}` (controller, service, repository interface, rules, entity, DTOs), `Infrastructure/{Db,Gemini}` (`AppDbContext`, EF configurations, migrations, repository implementations, Gemini client), `Shared/{Errors,Auth}`.
+  - Rules to write into ADR 0001:
+    1. Only repositories touch `AppDbContext`. Only `Infrastructure/` talks to Gemini or TTS.
+    2. Repositories never call `SaveChangesAsync`. The service commits once, through a small `IUnitOfWork` that `AppDbContext` implements.
+    3. Repositories are specific, not a generic `IRepository<T>`. Methods are named for their use.
+    4. Repositories return entities or lists, never `IQueryable`.
+    5. Business rules are pure functions (e.g. `WordRules.CanSave`) and are unit-tested without a database.
+- **Scope:** existing features only.
+  - Users, search (with the shared cache) and saved words, plus a multi-language data model.
+  - The rebuild is done when the old code is deleted.
+- **Languages:** two concepts, the learning language and the translation language, stored as ISO 639-1 codes.
+  - At cutover only French is enabled (`SupportedLearningLanguages: ["fr"]`).
+  - English is added later through config plus prompt tests, with no migration.
+- **Auth:** keep Firebase Auth with the current JwtBearer validation. Token failures are logged through `ILogger`, without the full exception.
+  - The `users` primary key is our own `Guid`. `firebase_uid` is a separate `UNIQUE` column.
+  - Store the minimum: id, firebase_uid, plan, learning and translation languages, created_at. No name or email.
+  - `User → SavedWords` uses cascade delete.
+- **Plan / premium:** `enum Plan { Standard, Premium }`, stored as text.
+  - A user becomes premium only by a manual SQL update.
+  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words and 2 examples, premium = unlimited and 4 examples, plus the daily search quotas.
+- **Cost control:**
+  - A shared word cache: one Gemini call per word, shared by all users.
+  - Graduated abuse protection: no automatic bans.
+  - TTS runs on the device first.
+- **Testing:**
+  - Unit tests cover the pure rules (rules, normalization, pre-filter, example count) and the Gemini client (with a mocked `HttpMessageHandler`).
+  - Integration tests cover every endpoint: `WebApplicationFactory` with a real Postgres from Testcontainers and a fake Gemini.
+  - Few or no mock-based service tests.
+  - One container per test run; Respawn resets the DB between tests.
+  - No coverage target. Each issue tests its success path and every error code listed in `api-v1.md`.
+  - Unit tests carry `[Trait("Category","Unit")]`.
+- **CI:** GitHub Actions runs build + all tests on every PR, starting in the Skeleton sprint. `main` has branch protection and requires a green CI.
+- **Observability:**
+  - `ILogger` with message templates and the built-in JSON console formatter.
+  - Docker logs capped with `max-size` and `max-file`.
+  - Every ProblemDetails carries a `traceId`.
+  - An external uptime monitor checks `/health`.
+  - A Google budget alert and a quota cap are set on the Gemini key.
+  - Gemini tokens and cache hits and misses are logged.
+- **Backups:**
+  - a nightly `pg_dump` with 7 days kept
+  - a copy off the VPS
+  - one restore tested and documented in `docs/runbook.md`
+
+## ADRs (I write them, Claude reviews)
+| ADR | Content | Needed before |
+|---|---|---|
+| 0001 Architecture | One project, feature folders, repositories + unit of work, the 5 rules. Rejected: Core + Api, 4-project Clean Architecture, `DbContext` directly in services | Sprint 3 |
+| 0002 Database & hosting | VPS + Compose + Caddy + PostgreSQL/EF Core, backups. Rejected: SQLite, staying on MongoDB, PaaS | Sprint 3 |
+| 0003 Error handling | Domain exceptions → one global handler → ProblemDetails with a `traceId` (same format for every client) | Sprint 3 |
+| 0004 Users & languages | Own Guid + firebase_uid, minimal data, learning vs. translation language, ISO codes, enabled-languages config | Sprint 5 |
+| 0005 Gemini client & cost control | SDK vs. HttpClient, structured JSON output, key in a header (supersedes #10), timeouts, the shared word cache, graduated abuse protection. Rejected: Redis, automatic bans | Sprint 6 |
+
+## Sprints (issues are planned only for the next sprint, 3–6 each)
+
+**Sprint 2 – Decisions (docs only)**
+1. `docs:` update `CLAUDE.md` on a branch:
+   - Roadmap = rebuild + early deploy.
+   - Structure and layering rules point to ADR 0001.
+   - The DB is PostgreSQL.
+2. ADR 0001, ADR 0002 and ADR 0003.
+3. `docs:` API v1 contract in `docs/api-v1.md`:
+   - endpoints and request/response JSON
+   - ProblemDetails error codes, including 429
+   - pagination
+   - a BCP 47 language tag on each example
+   - CORS origins
+4. I close the issues the rebuild makes obsolete (#11, #12, #14, #15, and #10 as superseded by ADR 0005), each with a comment saying why.
+
+**Sprint 3 – Skeleton (code)**
+- The new folders. The options pattern for `PlanLimits`, the DB and Gemini settings. Secrets through user-secrets locally.
+- `AppDbContext` + `IUnitOfWork` + a first migration. `docker-compose.yml` with the API + PostgreSQL (MongoDB too, until cutover).
+- Global exception handler + ProblemDetails with a `traceId`. `ILogger` with the JSON console formatter. A real `/health` that checks the DB. Swagger in Development only.
+- `.editorconfig` with explicit types (#16). A test base with `Testcontainers.PostgreSql` + Respawn.
+- CI: rewrite `.github/workflows/dotnet-ci.yml` as a plain `dotnet build` + `dotnet test` on every PR. Then I turn on branch protection for `main`.
+
+**Sprint 4 – Walking skeleton on the VPS (ops)**
+- The VPS: SSH keys only, firewall, Docker. Compose with the API, PostgreSQL and Caddy (HTTPS for flemot.com).
+- Secrets in a `.env` file with `chmod 600`, never in git. Docker log rotation. The uptime monitor on `/health`. The Google budget alert and quota cap on the Gemini key.
+- Backups:
+  - a nightly cron runs `docker compose exec -T db pg_dump ... | gzip`
+  - 7 days are kept
+  - a copy goes off the VPS
+  - one restore into an empty DB is tested and written in `docs/runbook.md`
+- Done when `/health` answers over HTTPS and the restore test has passed.
+
+**Sprint 5 – Users**
+- ADR 0004.
+- The `users` table: own Guid, `UNIQUE firebase_uid`, plan, languages, created_at.
+- `GET /api/v1/me` gets or creates the user from the Firebase token. This is the only place a user is created.
+- `PUT /api/v1/me/languages` takes codes validated against the supported-languages config.
+- Tests: the language rules (unit); 401, 200 and 400 (integration). Deployed when done.
+
+**Sprint 6 – Search (the largest sprint: split it in two if an issue would take more than 1–2 days)**
+- ADR 0005, then:
+  - `IExampleGenerator` in `Features/Search`, implemented in `Infrastructure/Gemini`.
+  - The API key goes in a header. Structured JSON output. A timeout.
+  - The prompt is built from the learning and translation languages, with a `prompt_version`.
+  - Tokens (`usageMetadata`) are logged.
+- **Shared word cache:**
+  - A `word_entries` table: normalized word (trim, lowercase, Unicode NFC), learning language, translation language, examples (`jsonb`), `prompt_version`, created_at, with `UNIQUE(word, learning_lang, translation_lang)`.
+  - The cache is read first; Gemini is called only on a miss. Hits and misses are logged.
+  - Always generate 4 examples. Premium sees 4, standard sees the first 2 (counts from `PlanLimits`).
+  - Invalid words are cached with an expiry.
+  - A concurrent first insert is handled by the unique constraint: on a conflict, re-read the entry.
+- **Graduated abuse protection:**
+  1. A free pre-filter runs before Gemini: max length, letters of the learning language only. It returns 400 with no Gemini call.
+  2. A rate limit + a daily quota on cache misses (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 ProblemDetails.
+  3. A temporary cooldown after many invalid words in a sliding window. The thresholds live in config.
+  4. Repeat offenders are logged. A permanent ban is a manual decision only.
+- Errors: an invalid word gives 400 and a Gemini outage or timeout gives 503, through domain exceptions and the global handler.
+- Tests:
+  - normalization and the pre-filter (unit)
+  - Gemini parsing and failures (unit, mocked HTTP)
+  - a cache hit makes no Gemini call
+  - 400, 503 and 429 (integration)
+- Deployed when done.
+
+**Sprint 7 – Saved words**
+- `SavedWord` = (id, user_id, `word_entry_id`, saved_at), with `UNIQUE(user_id, word_entry_id)` and a cascade from `User`. The examples are not copied.
+- Save:
+  - one transaction through `IUnitOfWork`
+  - the limit read from `PlanLimits` through `WordRules.CanSave`
+  - the race on the limit (two requests at 9 words) handled with a stronger isolation level or a row lock, decided in this sprint
+- List with pagination. Delete gives 404 if the word is unknown and 403 if it belongs to another user.
+- Integration tests: limit, duplicate, isolation between users, delete. Deployed when done.
+
+**Sprint 8 – Cutover**
+- Point the mobile app at `/api/v1`, or record it as a known break.
+- Delete the old controllers, services, repositories, models, the MongoDB packages, config and container, and the stale `FleMot.Api.http`.
+
+## After the rebuild
+- **Before the public launch (roadmap step 4), the GDPR work:**
+  - `DELETE /api/v1/me` deletes the user's data, with cascade, and the Firebase account.
+  - `GET /api/v1/me/export` returns the user's data as JSON.
+  - A privacy policy.
+- **TTS:**
+  - First on the device (browser `speechSynthesis`, the phone's TTS engine), at no server cost.
+  - Later, server-side TTS as a premium feature: `ISpeechGenerator`, generated on first play, files cached by hash on a VPS volume served by Caddy.
+- **Quizzes** (`Features/Quizzes`): the natural place for real RAG with pgvector, e.g. "a story using my saved words".
+- **Also:** English as a learning language, real premium with payments (a webhook sets `Plan`), then the Angular web app.
+
+## Working rules during the rebuild
+- One issue at a time, one branch per issue (`feat/<n>-short-name`), one PR with `Closes #<n>`. Never on `main`.
+- I write the code and the ADRs. Claude explains, reviews, and scaffolds only when asked, with `TODO(human)` markers.
+- Explicit types instead of `var`.
+
+## Verification (every issue)
+- `dotnet build` with zero warnings (nullable warnings count as bugs).
+- `dotnet test` green locally (Docker running) and in CI.
+- The endpoint is checked by hand through Swagger (Development) and matches `docs/api-v1.md`.
+- `dotnet list package --vulnerable --include-transitive` is clean.
+- From Sprint 4 on: the feature also works on the VPS over HTTPS.
