@@ -59,10 +59,11 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - An external uptime monitor checks `/health`.
   - A Google budget alert and a quota cap are set on the Gemini key.
   - Gemini tokens and cache hits and misses are logged.
-- **Backups:**
+- **Backups (start simple, grow with real users):**
   - a nightly `pg_dump` with 7 days kept
-  - a copy off the VPS
+  - the VPS provider's automatic server backups turned on
   - one restore tested and documented in `docs/runbook.md`
+  - encrypted copies at a second provider only before the public launch (ADR 0002)
 
 ## ADRs (I write them, Claude reviews)
 | ADR | Content | Needed before |
@@ -102,7 +103,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 - Backups:
   - a nightly cron runs `docker compose exec -T db pg_dump ... | gzip`
   - 7 days are kept
-  - a copy goes off the VPS
+  - the VPS provider's automatic server backups are turned on
   - one restore into an empty DB is tested and written in `docs/runbook.md`
 - Done when `/health` answers over HTTPS and the restore test has passed.
 
@@ -156,6 +157,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - `DELETE /api/v1/me` deletes the user's data, with cascade, and the Firebase account.
   - `GET /api/v1/me/export` returns the user's data as JSON.
   - A privacy policy.
+  - Backups move to encrypted copies at a second provider, with an upload key that cannot delete (ADR 0002).
 - **TTS:**
   - First on the device (browser `speechSynthesis`, the phone's TTS engine), at no server cost.
   - Later, server-side TTS as a premium feature: `ISpeechGenerator`, generated on first play, files cached by hash on a VPS volume served by Caddy.
