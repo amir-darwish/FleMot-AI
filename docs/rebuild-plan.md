@@ -92,11 +92,15 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 4. I close the issues the rebuild makes obsolete (#11, #12, #14, #15, and #10 as superseded by ADR 0005), each with a comment saying why.
 
 **Sprint 3 – Skeleton (code)**
-- The new folders. The options pattern for `PlanLimits`, the DB and Gemini settings. Secrets through user-secrets locally.
-- `AppDbContext` + `IUnitOfWork` + a first migration. `docker-compose.yml` with the API + PostgreSQL (MongoDB too, until cutover).
-- Global exception handler + ProblemDetails with a `traceId`. `ILogger` with the JSON console formatter. A real `/health` that checks the DB. Swagger in Development only.
-- `.editorconfig` with explicit types (#16). A test base with `Testcontainers.PostgreSql` + Respawn.
-- CI: rewrite `.github/workflows/dotnet-ci.yml` as a plain `dotnet build` + `dotnet test` on every PR. Then I turn on branch protection for `main`.
+Only what the code uses now. Anything that waits for its first real user moves to that sprint.
+1. CI: rewrite `.github/workflows/dotnet-ci.yml` as `dotnet build -warnaserror` + `dotnet test` on every PR. Then I turn on branch protection for `main`.
+2. `.editorconfig` with explicit types (#16).
+3. The new folders. The Firebase settings with the options pattern and `ValidateOnStart`. The JSON console formatter. Swagger in Development only.
+4. `AppDbContext` + `IUnitOfWork` + the PostgreSQL connection string. The test factory starts a `Testcontainers.PostgreSql` container. No migration yet.
+5. A real `/health` with a small custom check (`Database.CanConnectAsync`). The Mongo health check is removed.
+6. Global exception handler + ProblemDetails with `internal_error` and a `traceId`. `UseDeveloperExceptionPage()` is removed.
+
+Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compose changes), and the items listed under Sprints 5 and 6.
 
 **Sprint 4 – Walking skeleton on the VPS (ops)**
 - The VPS: SSH keys only, firewall, Docker. Compose with the API, PostgreSQL and Caddy (HTTPS for flemot.com).
@@ -110,6 +114,13 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 
 **Sprint 5 – Users**
 - ADR 0004.
+- Moved here from Sprint 3, because this sprint is their first real use:
+  - `PlanLimits` with the options pattern.
+  - The first migration (the `users` table), applied when the API starts. `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design`.
+  - Respawn, to reset the DB between tests.
+  - `DomainException` with its `Code`, added with the first real domain exception.
+  - `UseStatusCodePages` + `CustomizeProblemDetails` for the `unauthorized`, `forbidden` and `rate_limited` codes, and `validation_failed`.
+  This is a lot for one sprint: split it when its issues are planned.
 - The `users` table: own Guid, `UNIQUE firebase_uid`, plan, languages, created_at.
 - `GET /api/v1/me` gets or creates the user from the Firebase token. This is the only place a user is created.
 - `PUT /api/v1/me/languages` takes codes validated against the supported-languages config.
@@ -125,6 +136,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   Generating every supported language in one call was rejected for now: slower first answers, more broken output,
   and wasted translations when most words are wanted in one language only. The API contract is the same for every option.
 - ADR 0005, then:
+  - The Gemini settings with the options pattern (moved here from Sprint 3).
   - `IExampleGenerator` in `Features/Search`, implemented in `Infrastructure/Gemini`.
   - The API key goes in a header. Structured JSON output. A timeout.
   - The prompt is built from the learning and translation languages, with a `prompt_version`.
