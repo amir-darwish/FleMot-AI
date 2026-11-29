@@ -15,3 +15,8 @@ The old search endpoint called "register or get user", so a search could create 
 ## 3. Full auth exceptions were printed to the console
 The old JWT events used `Console.WriteLine` with the whole exception, which can expose token details.
 **Rule:** log through `ILogger` with a short message. Never log tokens or full auth exceptions.
+
+## 4. A plan stated a repo fact without checking it
+The first Sprint 3 draft said "no docker-compose.yml exists". Three compose files existed at the repo root.
+An independent review caught it before any issue was created.
+**Rule:** every fact about the current repo in a plan or doc is checked with a command (`ls`, `grep`, `gh`) before it is written down.
