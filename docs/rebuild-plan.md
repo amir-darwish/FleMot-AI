@@ -32,6 +32,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - The rebuild is done when the old code is deleted.
 - **Languages:** two concepts, the learning language and the translation language, stored as ISO 639-1 codes.
   - At cutover only French is enabled (`SupportedLearningLanguages: ["fr"]`).
+  - Translation languages have their own list (`SupportedTranslationLanguages`). The two languages of a user must differ.
   - English is added later through config plus prompt tests, with no migration.
 - **Auth:** keep Firebase Auth with the current JwtBearer validation. Token failures are logged through `ILogger`, without the full exception.
   - The `users` primary key is our own `Guid`. `firebase_uid` is a separate `UNIQUE` column.
@@ -39,7 +40,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - `User → SavedWords` uses cascade delete.
 - **Plan / premium:** `enum Plan { Standard, Premium }`, stored as text.
   - A user becomes premium only by a manual SQL update.
-  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words and 2 examples, premium = unlimited and 4 examples, plus the daily search quotas.
+  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words, 2 examples and 30 searches per day, premium = unlimited words, 4 examples and no daily search limit.
 - **Cost control:**
   - A shared word cache: one Gemini call per word, shared by all users.
   - Graduated abuse protection: no automatic bans.
@@ -112,9 +113,17 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 - The `users` table: own Guid, `UNIQUE firebase_uid`, plan, languages, created_at.
 - `GET /api/v1/me` gets or creates the user from the Firebase token. This is the only place a user is created.
 - `PUT /api/v1/me/languages` takes codes validated against the supported-languages config.
+  The two languages must differ (400 `same_language`). This is a pure rule with a unit test.
 - Tests: the language rules (unit); 401, 200 and 400 (integration). Deployed when done.
 
 **Sprint 6 – Search (the largest sprint: split it in two if an issue would take more than 1–2 days)**
+- ADR 0005 also decides the cache key. Read the hit and miss logs first. The two options:
+  - one entry per language pair, `UNIQUE(word, learning_lang, translation_lang)`, as planned below.
+    Simple, but each translation language needs its own Gemini call and its own cache.
+  - shared sentences per `(word, learning_lang)`, with translations added on demand by a short "translate only" call.
+    No wasted translations and the same sentences for everyone, but two kinds of prompts and concurrent updates of one row.
+  Generating every supported language in one call was rejected for now: slower first answers, more broken output,
+  and wasted translations when most words are wanted in one language only. The API contract is the same for every option.
 - ADR 0005, then:
   - `IExampleGenerator` in `Features/Search`, implemented in `Infrastructure/Gemini`.
   - The API key goes in a header. Structured JSON output. A timeout.
@@ -128,9 +137,14 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - A concurrent first insert is handled by the unique constraint: on a conflict, re-read the entry.
 - **Graduated abuse protection:**
   1. A free pre-filter runs before Gemini: max length, letters of the learning language only. It returns 400 with no Gemini call.
-  2. A rate limit + a daily quota on cache misses (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 ProblemDetails.
+  2. A short rate limit against bots (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 `rate_limited`.
+     A daily search limit per plan (`PlanLimits`) returns 429 `daily_search_limit_reached`. It is a business limit that leads to premium:
+     it counts each distinct word searched per day, cache hits included (`docs/api-v1.md`).
   3. A temporary cooldown after many invalid words in a sliding window. The thresholds live in config.
   4. Repeat offenders are logged. A permanent ban is a manual decision only.
+- `GET /api/v1/featured-words`: a public list of words from the `FeaturedWords` config, read from the cache only, for visitors who have not signed in.
+  It falls back to the default translation language when the requested one has no cached word, and it is rate-limited per IP.
+- Every 429 sets `Retry-After`. The rate limiter does not do it by itself (it needs `OnRejected`), and neither does the global handler.
 - Errors: an invalid word gives 400 and a Gemini outage or timeout gives 503, through domain exceptions and the global handler.
 - Tests:
   - normalization and the pre-filter (unit)
@@ -145,7 +159,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - one transaction through `IUnitOfWork`
   - the limit read from `PlanLimits` through `WordRules.CanSave`
   - the race on the limit (two requests at 9 words) handled with a stronger isolation level or a row lock, decided in this sprint
-- List with pagination. Delete gives 404 if the word is unknown and 403 if it belongs to another user.
+- List with pagination. Delete gives 404 if the word is unknown or belongs to another user, so the API never reveals that an id exists.
 - Integration tests: limit, duplicate, isolation between users, delete. Deployed when done.
 
 **Sprint 8 – Cutover**
