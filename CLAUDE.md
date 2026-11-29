@@ -110,6 +110,7 @@ Before you say a task is done, check:
 
 ## Conventions
 - Never work on `main`. One branch per change: `chore/`, `fix/`, `feat/`, `docs/`, `ci/`, `test/`.
+- Branching model: GitHub Flow. Short-lived branches from `main`, no `develop` branch. Releases are tags on `main`.
 - One pull request = one change.
 - Commit messages: Conventional Commits (`fix: ...`, `chore: ...`).
 - No secrets in code or config files. Use environment variables or user-secrets.
