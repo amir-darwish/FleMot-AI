@@ -28,8 +28,8 @@ public class UserService : IUserService
         
         // try to get first and last name from token or request body
         var tokenName = userPrincipal.FindFirstValue("name"); 
-        var firstName = string.Empty;
-        var lastName = string.Empty;
+        string firstName = string.Empty;
+        string lastName = string.Empty;
 
         if (!string.IsNullOrEmpty(tokenName))
         {
@@ -40,8 +40,8 @@ public class UserService : IUserService
         
         if (string.IsNullOrEmpty(firstName) && request != null)
         {
-            firstName = request.FirstName;
-            lastName = request.LastName;
+            firstName = request.FirstName ?? string.Empty;
+            lastName = request.LastName ?? string.Empty;
         }
         
 
