@@ -9,8 +9,8 @@ namespace FleMot.Api.Services;
 
 public class WordSaveService : IWordSaveService
 {
-    private IUserRepository _userRepository;
-    private IPersonalWordRepository _personalWordRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly IPersonalWordRepository _personalWordRepository;
     public WordSaveService(IUserRepository userRepository, IPersonalWordRepository personalWordRepository)
     {
         _userRepository = userRepository;
