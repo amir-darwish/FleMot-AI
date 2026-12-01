@@ -1,11 +1,15 @@
 using System.Net.Http.Json;
+
 using FleMot.Api.Models.DTOs;
 using FleMot.Api.Models.Entites;
 using FleMot.Api.Services;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+
 using MongoDB.Driver;
+
 using Moq;
 
 namespace FleMot.Api.Tests;
@@ -24,8 +28,8 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
     public async Task SearchWord_WhenUserIsStandard_ShouldReturnTwoExamples()
     {
         // --- ARRANGE ---
-        var mockGeminiService = new Mock<IGeminiService>();
-        var fakeGeminiExamples = new[]
+        Mock<IGeminiService> mockGeminiService = new Mock<IGeminiService>();
+        ExamplePairDto[] fakeGeminiExamples = new[]
         {
             new ExamplePairDto("Exemple 1", "Translation 1"),
             new ExamplePairDto("Exemple 2", "Translation 2"),
@@ -34,7 +38,7 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
         mockGeminiService
             .Setup(s => s.GetExamplesAsync(It.IsAny<string>(), 2, It.IsAny<string>())) // Expect a request for 2
             .ReturnsAsync(fakeGeminiExamples); // Still return the full list
-        var client = _factory.WithWebHostBuilder(builder =>
+        HttpClient client = _factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureTestServices(services =>
             {
@@ -45,22 +49,22 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
             });
         }).CreateClient();
 
-        using (var scope = _factory.Services.CreateScope())
+        using (IServiceScope scope = _factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();
-            await db.Client.DropDatabaseAsync("TestDb"); 
-            var users = db.GetCollection<User>("users");
+            IMongoDatabase db = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();
+            await db.Client.DropDatabaseAsync("TestDb");
+            IMongoCollection<User> users = db.GetCollection<User>("users");
             await users.InsertOneAsync(new User { AuthId = "test-auth-id", Role = "standard" });
         }
 
-        var requestData = new SearchRequest("test");
+        SearchRequest requestData = new SearchRequest("test");
 
         // --- ACT ---
-        var response = await client.PostAsJsonAsync("/api/words/search", requestData);
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/words/search", requestData);
 
         // --- ASSERT ---
         response.EnsureSuccessStatusCode();
-        var responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
+        SearchResponse? responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
 
         Assert.NotNull(responseData);
         
@@ -71,8 +75,8 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
     public async Task SearchWord_WhenUserIsPremium_ShouldReturnFourExamples()
     {
         // --- ARRANGE ---
-        var mockGeminiService = new Mock<IGeminiService>();
-        var fakeGeminiExamples = new[]
+        Mock<IGeminiService> mockGeminiService = new Mock<IGeminiService>();
+        ExamplePairDto[] fakeGeminiExamples = new[]
         {
             new ExamplePairDto("Exemple 1", "Translation 1"),
             new ExamplePairDto("Exemple 2", "Translation 2"),
@@ -82,7 +86,7 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
         mockGeminiService
             .Setup(s => s.GetExamplesAsync(It.IsAny<string>(), 4, It.IsAny<string>())) // Expect a request for 4
             .ReturnsAsync(fakeGeminiExamples); // Still return the full list
-        var client = _factory.WithWebHostBuilder(builder =>
+        HttpClient client = _factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureTestServices(services =>
             {
@@ -93,22 +97,22 @@ public class WordSearchLogicTests : IClassFixture<FleMotApiFactory>
             });
         }).CreateClient();
 
-        using (var scope = _factory.Services.CreateScope())
+        using (IServiceScope scope = _factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();
-            await db.Client.DropDatabaseAsync("TestDb"); 
-            var users = db.GetCollection<User>("users");
+            IMongoDatabase db = scope.ServiceProvider.GetRequiredService<IMongoDatabase>();
+            await db.Client.DropDatabaseAsync("TestDb");
+            IMongoCollection<User> users = db.GetCollection<User>("users");
             await users.InsertOneAsync(new User { AuthId = "test-auth-id", Role = "premium" });
         }
 
-        var requestData = new SearchRequest("test");
+        SearchRequest requestData = new SearchRequest("test");
 
         // --- ACT ---
-        var response = await client.PostAsJsonAsync("/api/words/search", requestData);
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/words/search", requestData);
 
         // --- ASSERT ---
         response.EnsureSuccessStatusCode();
-        var responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
+        SearchResponse? responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
 
         Assert.NotNull(responseData);
         

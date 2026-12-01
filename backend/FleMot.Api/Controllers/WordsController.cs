@@ -1,8 +1,10 @@
+using System.Security.Claims;
+
+using FleMot.Api.Models.DTOs;
 using FleMot.Api.Services; // لا تنس تحديث الـ using
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
-using FleMot.Api.Models.DTOs;
 namespace FleMot.Api.Controllers;
 
 [ApiController]
@@ -25,10 +27,10 @@ public class WordsController : ControllerBase
             return BadRequest("Le mot ne peut pas être vide.");
         }
 
-        var authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (authId is null) return Unauthorized();
 
-        var examples = await _wordSearchService.SearchAsync(request.Word, User);
+        ExamplePairDto[] examples = await _wordSearchService.SearchAsync(request.Word, User);
 
         if (examples.Length == 0)
         {

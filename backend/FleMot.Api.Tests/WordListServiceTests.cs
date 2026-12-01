@@ -2,6 +2,7 @@ using FleMot.Api.DataAccess;
 using FleMot.Api.Exceptions;
 using FleMot.Api.Models.Entites;
 using FleMot.Api.Services;
+
 using Moq;
 
 namespace FleMot.Api.Tests;
@@ -23,14 +24,14 @@ public class WordListServiceTests
     public async Task GetUserWordListAsync_ShouldReturnUserWords_WhenUserExists()
     {
         // Arrange
-        var fakeUser = new User {Id="UserID123", AuthId="AuthID123"};
-        var fakeWords = new List<PersonalWord> { new PersonalWord { Word = "test" } };
+        User fakeUser = new User {Id="UserID123", AuthId="AuthID123"};
+        List<PersonalWord> fakeWords = new List<PersonalWord> { new PersonalWord { Word = "test" } };
         
         _userRepositoryMock.Setup(repo => repo.GetByAuthIdAsync("AuthID123")).ReturnsAsync(fakeUser);
         _personalWordRepositoryMock.Setup(repo => repo.GetByUserIdAsync("UserID123")).ReturnsAsync(fakeWords);
-        
+
         // Act
-        var result = await _wordListService.GetUserWordListAsync("AuthID123");
+        List<PersonalWord> result = await _wordListService.GetUserWordListAsync("AuthID123");
         
         // Assert
         Assert.NotNull(result);
@@ -51,8 +52,8 @@ public class WordListServiceTests
     public async Task DeleteWordAsync_ShouldThrowException_WhenUserDoesNotOwnWord()
     {
         // Arrange
-        var fakeUser = new User {Id="UserID123", AuthId="AuthID123"};
-        var wordToDelete = new PersonalWord { Id = "WordID123", UserId = "DifferentUserID" };
+        User fakeUser = new User {Id="UserID123", AuthId="AuthID123"};
+        PersonalWord wordToDelete = new PersonalWord { Id = "WordID123", UserId = "DifferentUserID" };
         
         _userRepositoryMock.Setup(repo => repo.GetByAuthIdAsync("AuthID123")).ReturnsAsync(fakeUser);
         _personalWordRepositoryMock.Setup(repo => repo.GetByIdAsync("WordID123")).ReturnsAsync(wordToDelete);

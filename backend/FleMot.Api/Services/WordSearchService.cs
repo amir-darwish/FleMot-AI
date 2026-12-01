@@ -1,5 +1,7 @@
 using System.Security.Claims;
+
 using FleMot.Api.Models.DTOs;
+using FleMot.Api.Models.Entites;
 
 namespace FleMot.Api.Services;
 
@@ -16,11 +18,11 @@ public class WordSearchService : IWordSearchService
 
     public async Task<ExamplePairDto[]> SearchAsync(string word, ClaimsPrincipal userPrincipal)
     {
-        
-        var user = await _userService.RegisterOrGetUserAsync(userPrincipal, null);
 
-        var exampleCount = user.Role.Equals("premium", StringComparison.OrdinalIgnoreCase) ? 4 : 2;
-        var examples = await _geminiService.GetExamplesAsync(word, exampleCount, user.OriginalLanguage);
+        User user = await _userService.RegisterOrGetUserAsync(userPrincipal, null);
+
+        int exampleCount = user.Role.Equals("premium", StringComparison.OrdinalIgnoreCase) ? 4 : 2;
+        ExamplePairDto[] examples = await _geminiService.GetExamplesAsync(word, exampleCount, user.OriginalLanguage);
         return examples;
     }
 }

@@ -1,11 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+
 using FleMot.Api.Models.DTOs;
 using FleMot.Api.Services;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+
 using Moq;
 
 namespace FleMot.Api.Tests;
@@ -23,10 +26,10 @@ public class WordsControllerTests : IClassFixture<FleMotApiFactory>
     public async Task SearchWord_WithValidRequest_ShouldReturnOkWithExamples()
     {
         // --- ARRANGE ---
-        
+
         // 1. Créer une simulation de notre service de recherche
-        var mockWordSearchService =  new Mock<IWordSearchService>();
-        var fakeExamples = new[]
+        Mock<IWordSearchService> mockWordSearchService =  new Mock<IWordSearchService>();
+        ExamplePairDto[] fakeExamples = new[]
         {
             new ExamplePairDto("Ceci est un test", "This is a test")
         };
@@ -37,7 +40,7 @@ public class WordsControllerTests : IClassFixture<FleMotApiFactory>
             .ReturnsAsync(fakeExamples);
 
         // 2. Créer un client HTTP configuré pour ce test spécifique
-        var client = _factory.WithWebHostBuilder(builder =>
+        HttpClient client = _factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureTestServices(services =>
             {
@@ -48,16 +51,16 @@ public class WordsControllerTests : IClassFixture<FleMotApiFactory>
                     .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
             });
         }).CreateClient();
-        
-        var requestData = new SearchRequest("test");
-        
+
+        SearchRequest requestData = new SearchRequest("test");
+
         // --- ACT ---
-        var response = await client.PostAsJsonAsync("/api/words/search", requestData);
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/words/search", requestData);
         
         // --- ASSERT ---
         response.EnsureSuccessStatusCode(); // Vérifie que le statut est 2xx
-        
-        var responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
+
+        SearchResponse? responseData = await response.Content.ReadFromJsonAsync<SearchResponse>();
         Assert.NotNull(responseData);
         Assert.Single(responseData.Examples);
         Assert.Equal("Ceci est un test", responseData.Examples[0].Sentence);

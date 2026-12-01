@@ -17,7 +17,7 @@ public class WordListService : IWordListService
 
     public async Task<List<PersonalWord>> GetUserWordListAsync(string authId)
     {
-        var user = await _userRepository.GetByAuthIdAsync(authId);
+        User? user = await _userRepository.GetByAuthIdAsync(authId);
         
         if (user == null || user.Id == null)
         {
@@ -28,14 +28,14 @@ public class WordListService : IWordListService
 
     public async Task DeleteWordAsync(string authId, string wordId)
     {
-        var user = await _userRepository.GetByAuthIdAsync(authId);
+        User? user = await _userRepository.GetByAuthIdAsync(authId);
         
         if (user == null || user.Id == null)
         {
             throw new UserNotFoundException(authId);
         }
-        
-        var wordToDelete = await _personalWordRepository.GetByIdAsync(wordId);
+
+        PersonalWord? wordToDelete = await _personalWordRepository.GetByIdAsync(wordId);
         
         if (wordToDelete == null )
         {
