@@ -1,9 +1,12 @@
-using FleMot.Api.Models.DTOs;
-using FleMot.Api.Services;
+using System.Security.Claims;
+
 using FleMot.Api.Exceptions; 
+using FleMot.Api.Models.DTOs;
+using FleMot.Api.Models.Entites;
+using FleMot.Api.Services;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 namespace FleMot.Api.Controllers;
 
 [ApiController]
@@ -24,10 +27,10 @@ public class PersonalWordsController : ControllerBase
     {
         try
         {
-            var authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string? authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (authId is null) return Unauthorized("Token invalide.");
-            
-            var savedWord = await _wordSaveService.SaveWordAsync(authId, request);
+
+            PersonalWord savedWord = await _wordSaveService.SaveWordAsync(authId, request);
             return Created($"/api/personalwords/{savedWord.Id}", savedWord); // Created
         } catch (UserNotFoundException ex)
         {
@@ -53,10 +56,10 @@ public class PersonalWordsController : ControllerBase
     {
         try
         {
-            var authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string? authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (authId is null) return Unauthorized("Token invalide.");
-            
-            var words = await _wordListService.GetUserWordListAsync(authId);
+
+            List<PersonalWord> words = await _wordListService.GetUserWordListAsync(authId);
             return Ok(words);
         }
         catch (UserNotFoundException ex)
@@ -74,7 +77,7 @@ public class PersonalWordsController : ControllerBase
     {
         try
         {
-            var authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string? authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (authId is null) return Unauthorized("Token invalide.");
             
             await _wordListService.DeleteWordAsync(authId, wordId);

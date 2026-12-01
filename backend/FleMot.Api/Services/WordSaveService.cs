@@ -1,16 +1,18 @@
 using System.Text.Json;
+
 using FleMot.Api.DataAccess;
 using FleMot.Api.Exceptions;
 using FleMot.Api.Models.DTOs;
 using FleMot.Api.Models.Entites;
+
 using MongoDB.Bson;
 
 namespace FleMot.Api.Services;
 
 public class WordSaveService : IWordSaveService
 {
-    private IUserRepository _userRepository;
-    private IPersonalWordRepository _personalWordRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly IPersonalWordRepository _personalWordRepository;
     public WordSaveService(IUserRepository userRepository, IPersonalWordRepository personalWordRepository)
     {
         _userRepository = userRepository;
@@ -18,13 +20,13 @@ public class WordSaveService : IWordSaveService
     }
     public async Task<PersonalWord> SaveWordAsync(string authId, SaveWordRequest data)
     {
-        var user = await _userRepository.GetByAuthIdAsync(authId);
+        User? user = await _userRepository.GetByAuthIdAsync(authId);
         if (user == null || user.Id == null)
         {
             throw new UserNotFoundException(authId);
         }
 
-        var exists = await _personalWordRepository.ExistsAsync(user.Id, data.Word);
+        bool exists = await _personalWordRepository.ExistsAsync(user.Id, data.Word);
         if (exists)
         {
             throw new DuplicateWordException(data.Word);
@@ -34,8 +36,8 @@ public class WordSaveService : IWordSaveService
         {
             throw new SaveLimitExceededException();
         }
-        
-        var newPersonalWord = new PersonalWord
+
+        PersonalWord newPersonalWord = new PersonalWord
         {
             UserId = user.Id,
             Word = data.Word,

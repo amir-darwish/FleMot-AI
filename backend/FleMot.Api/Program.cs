@@ -1,11 +1,13 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using MongoDB.Driver;
 using FleMot.Api.DataAccess;
 using FleMot.Api.Services;
+
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-var builder = WebApplication.CreateBuilder(args);
+using MongoDB.Driver;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -47,7 +49,7 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        var firebaseProjectId = builder.Configuration["Firebase:ProjectId"];
+        string? firebaseProjectId = builder.Configuration["Firebase:ProjectId"];
 
         if (string.IsNullOrEmpty(firebaseProjectId))
         {
@@ -110,7 +112,7 @@ builder.Services.AddHealthChecks()
 
 
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsProduction()) // this was added to test in server of salle 
 {

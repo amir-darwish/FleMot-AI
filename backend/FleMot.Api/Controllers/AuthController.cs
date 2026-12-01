@@ -1,8 +1,11 @@
+using System.Security.Claims;
+
+using FleMot.Api.Models.DTOs;
+using FleMot.Api.Models.Entites;
 using FleMot.Api.Services;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
-using FleMot.Api.Models.DTOs;
 
 namespace FleMot.Api.Controllers;
 
@@ -22,7 +25,7 @@ public class AuthController : ControllerBase
 
     public async Task<IActionResult> RegisterAsync([FromBody] RegisterRequest? request)
     {
-        var user = await _userService.RegisterOrGetUserAsync(User, request); 
+        User user = await _userService.RegisterOrGetUserAsync(User, request); 
         return Ok(user);
     }
 }

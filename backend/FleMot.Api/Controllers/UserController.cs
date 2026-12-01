@@ -1,8 +1,10 @@
+using System.Security.Claims;
+
 using FleMot.Api.Models.DTOs;
 using FleMot.Api.Services;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace FleMot.Api.Controllers;
 
@@ -22,7 +24,7 @@ public class UserController : ControllerBase
     [HttpPut("language")]
     public async Task<IActionResult> UpdateLanguage([FromBody] UpdateLanguageRequest request)
     {
-        var authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? authId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (authId is null) return Unauthorized();
 
         await _userService.UpdateUserLanguageAsync(authId, request.Language);

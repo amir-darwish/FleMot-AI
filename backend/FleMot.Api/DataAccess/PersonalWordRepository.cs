@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+
 using FleMot.Api.Models.Entites;
+
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -14,12 +16,12 @@ public class PersonalWordRepository : IPersonalWordRepository
     }
     public async Task<bool> ExistsAsync(string userId, string word)
     {
-        var regexFilter = new BsonRegularExpression($"^{Regex.Escape(word)}$", "i");
+        BsonRegularExpression regexFilter = new BsonRegularExpression($"^{Regex.Escape(word)}$", "i");
 
-        var filter = Builders<PersonalWord>.Filter.Eq(pw => pw.UserId, userId) &
+        FilterDefinition<PersonalWord> filter = Builders<PersonalWord>.Filter.Eq(pw => pw.UserId, userId) &
                      Builders<PersonalWord>.Filter.Regex(pw => pw.Word, regexFilter);
 
-        var count = await _personalWordCollection.CountDocumentsAsync(filter);
+        long count = await _personalWordCollection.CountDocumentsAsync(filter);
         return count > 0;
     }
     public async Task CreateAsync(PersonalWord word)
@@ -37,7 +39,7 @@ public class PersonalWordRepository : IPersonalWordRepository
     }
     public async Task<bool> DeleteAsync(string id)
     {
-        var result = await _personalWordCollection.DeleteOneAsync(pw => pw.Id == id);
+        DeleteResult result = await _personalWordCollection.DeleteOneAsync(pw => pw.Id == id);
         return result.DeletedCount > 0;
     }
 }

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+
 using FleMot.Api.DataAccess;
 using FleMot.Api.Exceptions;
 using FleMot.Api.Models.DTOs;
@@ -17,23 +18,23 @@ public class UserService : IUserService
 
     public async Task<User> RegisterOrGetUserAsync(ClaimsPrincipal userPrincipal, RegisterRequest? request)
     {
-        var authId = userPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
+        string? authId = userPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(authId)) throw new UserNotFoundException("Unknown");
 
-        var existingUser = await _userRepository.GetByAuthIdAsync(authId);
+        User? existingUser = await _userRepository.GetByAuthIdAsync(authId);
         if (existingUser != null)
         {
             return existingUser; 
         }
-        
+
         // try to get first and last name from token or request body
-        var tokenName = userPrincipal.FindFirstValue("name"); 
+        string? tokenName = userPrincipal.FindFirstValue("name"); 
         string firstName = string.Empty;
         string lastName = string.Empty;
 
         if (!string.IsNullOrEmpty(tokenName))
         {
-            var nameParts = tokenName.Split(' ', 2);
+            string[] nameParts = tokenName.Split(' ', 2);
             firstName = nameParts[0];
             lastName = nameParts.Length > 1 ? nameParts[1] : "";
         }
@@ -43,9 +44,9 @@ public class UserService : IUserService
             firstName = request.FirstName ?? string.Empty;
             lastName = request.LastName ?? string.Empty;
         }
-        
 
-        var newUser = new User
+
+        User newUser = new User
         {
             AuthId = authId,
             FirstName = firstName,
@@ -62,7 +63,7 @@ public class UserService : IUserService
     
     public async Task UpdateUserLanguageAsync(string authId, string language)
     {
-        var user = await _userRepository.GetByAuthIdAsync(authId); 
+        User? user = await _userRepository.GetByAuthIdAsync(authId); 
         if (user == null || user.Id == null)
         {
             throw new UserNotFoundException(authId);
