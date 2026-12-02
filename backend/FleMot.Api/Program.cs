@@ -1,7 +1,9 @@
 using FleMot.Api.DataAccess;
 using FleMot.Api.Services;
+using FleMot.Api.Shared.Auth;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -46,40 +48,30 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        string? firebaseProjectId = builder.Configuration["Firebase:ProjectId"];
+builder.Services.AddOptions<FirebaseOptions>()
+    .Bind(builder.Configuration.GetSection(FirebaseOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
-        if (string.IsNullOrEmpty(firebaseProjectId))
-        {
-            throw new Exception("Firebase ProjectId configuration is missing.");
-        }
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<FirebaseOptions>>((jwtOptions, firebaseOptions) =>
+    {
+        string projectId = firebaseOptions.Value.ProjectId;
         
-        options.Authority = $"https://securetoken.google.com/{firebaseProjectId}";
-        options.TokenValidationParameters = new TokenValidationParameters
+        jwtOptions.Authority = $"https://securetoken.google.com/{projectId}";
+        jwtOptions.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = $"https://securetoken.google.com/{firebaseProjectId}",
+            ValidIssuer = $"https://securetoken.google.com/{projectId}",
             ValidateAudience = true,
-            ValidAudience = firebaseProjectId,
+            ValidAudience = projectId,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(5) 
         };
-
-        options.Events = new JwtBearerEvents
-        {
-            OnAuthenticationFailed = context =>
-            {
-                Console.WriteLine("--- AUTHENTICATION FAILED ---");
-                Console.WriteLine(context.Exception.ToString());
-                return Task.CompletedTask;
-            },
-            OnTokenValidated = context => {
-                Console.WriteLine("--- TOKEN VALIDATED SUCCESSFULLY ---");
-                return Task.CompletedTask;
-            }
-        };
+        
     });
 builder.Services.AddScoped<IWordListService, WordListService>();
 builder.Services.AddScoped<IWordSaveService, WordSaveService>();
