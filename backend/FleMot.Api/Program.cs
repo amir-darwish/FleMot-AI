@@ -1,8 +1,11 @@
 using FleMot.Api.DataAccess;
+using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Services;
 using FleMot.Api.Shared.Auth;
+using FleMot.Api.Shared.Persistence;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -48,6 +51,19 @@ builder.Services.AddOptions<FirebaseOptions>()
     .Bind(builder.Configuration.GetSection(FirebaseOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+
+builder.Services.AddOptions<PostgresOptions>()
+    .Bind(builder.Configuration.GetSection(PostgresOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptionsBuilder options) =>
+{
+    PostgresOptions postgresOptions = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
+    options.UseNpgsql(postgresOptions.ConnectionString);
+});
+
+builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();

@@ -19,6 +19,7 @@ All paths are under `backend/FleMot.Api/`.
 - `Infrastructure/Gemini/`: the Gemini client that implements `IExampleGenerator`.
 - `Shared/Errors/`: domain exceptions and the global handler that turns them into ProblemDetails.
 - `Shared/Auth/`: reading the current user from the Firebase token.
+- `Shared/Persistence/`: `IUnitOfWork`, the one commit per request that services call.
 
 Each feature folder holds its controller, service, repository interface, rules, entity and DTOs.
 
