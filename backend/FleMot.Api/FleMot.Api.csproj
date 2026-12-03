@@ -8,6 +8,7 @@
     <Version>1.0.2</Version>
 
 
+    <UserSecretsId>fcb235a6-03d4-4378-aca0-3983673f282e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +16,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="MongoDB.Bson" Version="3.14.1" />
     <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.4" />
     <InternalsVisibleTo Include="FleMot.Api.Tests" />
   </ItemGroup>

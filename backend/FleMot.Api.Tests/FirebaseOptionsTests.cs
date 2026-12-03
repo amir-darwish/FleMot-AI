@@ -10,7 +10,12 @@ public class FirebaseOptionsTests
     {
         // Arrange
        using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>()
-           .WithWebHostBuilder(builder => builder.UseSetting("Firebase:ProjectId", ""));
+           .WithWebHostBuilder(builder =>
+           {
+               builder.UseSetting("Firebase:ProjectId", "");
+               // Valid Postgres setting so that Firebase is the only reason startup can fail.
+               builder.UseSetting("Postgres:ConnectionString", "Host=unused");
+           });
 
        // Act + Assert
        Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
