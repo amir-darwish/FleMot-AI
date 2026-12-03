@@ -1,0 +1,18 @@
+﻿using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Options;
+
+namespace FleMot.Api.Tests;
+
+public class FirebaseOptionsTests
+{
+    [Fact]
+    public void Startup_WithoutFirebaseProjectId_Fails()
+    {
+        // Arrange
+       using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>()
+           .WithWebHostBuilder(builder => builder.UseSetting("Firebase:ProjectId", ""));
+
+       // Act + Assert
+       Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
+    }
+}
