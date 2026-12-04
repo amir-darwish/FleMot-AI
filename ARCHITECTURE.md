@@ -26,7 +26,8 @@ Each feature folder holds its controller, service, repository interface, rules, 
 ## Dependency rules
 - Controller → Service → repository interface. A controller never calls a repository.
 - `Infrastructure/` implements the interfaces that features define. Features never reference `Infrastructure/`.
-- Only repositories touch `AppDbContext`. Only `Infrastructure/` talks to Gemini (and later TTS).
+- Only `Infrastructure/` touches `AppDbContext`: repositories, and the database health check. Features and services never do.
+- Only `Infrastructure/` talks to Gemini (and later TTS).
 - `Shared/` can be used by every folder and depends on no feature.
 
 Why: ADR 0001.
