@@ -102,7 +102,7 @@ Before you say a task is done, check:
 - You proposed a commit message (Conventional Commits).
 
 ## Roadmap
-1. Rebuild the backend, with an early deploy to the VPS (`docs/rebuild-plan.md`)  ← CURRENT
+1. Rebuild the backend; deploy to the VPS before the MVP test release (`docs/rebuild-plan.md`)  ← CURRENT
 2. Improve the API and define premium features
 3. Angular web front end (I am learning Angular)
 4. Deploy on flemot.com with payments
