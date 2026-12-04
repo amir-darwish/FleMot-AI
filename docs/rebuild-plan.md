@@ -100,17 +100,15 @@ Only what the code uses now. Anything that waits for its first real user moves t
 5. A real `/health` with a small custom check (`Database.CanConnectAsync`). The Mongo health check is removed.
 6. Global exception handler + ProblemDetails with `internal_error` and a `traceId`. `UseDeveloperExceptionPage()` is removed.
 
-Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compose changes), and the items listed under Sprints 5 and 6.
+Moved out of Sprint 3: the compose `db` service (Sprint 4), and the items listed under Sprints 5 and 6.
 
-**Sprint 4 – Walking skeleton on the VPS (ops)**
-- The VPS: SSH keys only, firewall, Docker. Compose with the API, PostgreSQL and Caddy (HTTPS for flemot.com).
-- Secrets in a `.env` file with `chmod 600`, never in git. Docker log rotation. The uptime monitor on `/health`. The Google budget alert and quota cap on the Gemini key.
-- Backups:
-  - a nightly cron runs `docker compose exec -T db pg_dump ... | gzip`
-  - 7 days are kept
-  - the VPS provider's automatic server backups are turned on
-  - one restore into an empty DB is tested and written in `docs/runbook.md`
-- Done when `/health` answers over HTTPS and the restore test has passed.
+**Sprint 4 – Container baseline (local)**
+There is no VPS and no domain yet. They are bought only for a complete MVP that people can test.
+So nothing is deployed before the Deploy sprint. This sprint makes the production containers run locally instead.
+- The Dockerfile runs as the non-root `app` user, with a `.dockerignore`. CI builds the image on every PR.
+- `docker-compose.yml` runs `api` and `db`. The api port is published on `127.0.0.1` only, until the Deploy sprint adds Caddy.
+- `docker-compose.dev.yml` runs the dev database (host port 5433) and MongoDB until cutover. It replaces the hand-made `flemot-postgres` container.
+- Done when `docker compose up` answers `Healthy` on `/health`, and 503 when `db` is stopped.
 
 **Sprint 5 – Users**
 - ADR 0004.
@@ -125,7 +123,8 @@ Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compos
 - `GET /api/v1/me` gets or creates the user from the Firebase token. This is the only place a user is created.
 - `PUT /api/v1/me/languages` takes codes validated against the supported-languages config.
   The two languages must differ (400 `same_language`). This is a pure rule with a unit test.
-- Tests: the language rules (unit); 401, 200 and 400 (integration). Deployed when done.
+- Tests: the language rules (unit); 401, 200 and 400 (integration).
+- After the first migration, `docker compose up` still answers `Healthy`. Testcontainers does not test the migration that runs when the container starts.
 
 **Sprint 6 – Search (the largest sprint: split it in two if an issue would take more than 1–2 days)**
 - ADR 0005 also decides the cache key. Read the hit and miss logs first. The two options:
@@ -163,7 +162,6 @@ Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compos
   - Gemini parsing and failures (unit, mocked HTTP)
   - a cache hit makes no Gemini call
   - 400, 503 and 429 (integration)
-- Deployed when done.
 
 **Sprint 7 – Saved words**
 - `SavedWord` = (id, user_id, `word_entry_id`, saved_at), with `UNIQUE(user_id, word_entry_id)` and a cascade from `User`. The examples are not copied.
@@ -172,11 +170,20 @@ Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compos
   - the limit read from `PlanLimits` through `WordRules.CanSave`
   - the race on the limit (two requests at 9 words) handled with a stronger isolation level or a row lock, decided in this sprint
 - List with pagination. Delete gives 404 if the word is unknown or belongs to another user, so the API never reveals that an id exists.
-- Integration tests: limit, duplicate, isolation between users, delete. Deployed when done.
+- Integration tests: limit, duplicate, isolation between users, delete.
 
 **Sprint 8 – Cutover**
 - Point the mobile app at `/api/v1`, or record it as a known break.
 - Delete the old controllers, services, repositories, models, the MongoDB packages, config and container, and the stale `FleMot.Api.http`.
+
+**Sprint 9 – Deploy (before the MVP test release)**
+The items moved out of Sprint 4. Their issues are planned when the VPS and the domain are bought.
+- The VPS: SSH keys only, a firewall that allows only 22, 80 and 443, Docker.
+- Caddy with HTTPS for flemot.com. The api port is no longer published. Ports are checked from outside, because Docker bypasses the firewall.
+- `.env` with `chmod 600`. `restart: unless-stopped` and Docker log rotation on every service.
+- Backups: a nightly `pg_dump` script with 7 days kept, the provider's server backups, and one restore test on real tables, written in `docs/runbook.md`.
+- An external uptime monitor on `/health`.
+- The Google budget alert and quota cap on the Gemini key. If Gemini is called from anywhere public before this sprint, they come first.
 
 ## After the rebuild
 - **Before the public launch (roadmap step 4), the GDPR work:**
@@ -200,4 +207,4 @@ Moved out of Sprint 3: the compose `db` service (Sprint 4, with the other compos
 - `dotnet test` green locally (Docker running) and in CI.
 - The endpoint is checked by hand through Swagger (Development) and matches `docs/api-v1.md`.
 - `dotnet list package --vulnerable --include-transitive` is clean.
-- From Sprint 4 on: the feature also works on the VPS over HTTPS.
+- From Sprint 9 on: the feature also works on the VPS over HTTPS.
