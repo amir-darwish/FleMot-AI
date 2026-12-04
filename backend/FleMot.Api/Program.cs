@@ -2,6 +2,7 @@ using FleMot.Api.DataAccess;
 using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Services;
 using FleMot.Api.Shared.Auth;
+using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -106,11 +107,17 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
 
 
 WebApplication app = builder.Build();
+
+// First in the pipeline, so it catches exceptions from every middleware after it.
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -123,10 +130,6 @@ app.UseRouting();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-}
 
 app.MapControllers();
 app.MapHealthChecks("/health");
