@@ -106,12 +106,8 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Health Checks
 builder.Services.AddHealthChecks()
-    .AddMongoDb(sp =>
-            sp.GetRequiredService<IMongoDatabase>(), // Get the database service
-        name: "mongodb"
-    );
+    .AddCheck<DatabaseHealthCheck>("database");
 
 
 WebApplication app = builder.Build();
@@ -133,7 +129,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok("Healthy"));
+app.MapHealthChecks("/health");
 
 app.Run();
 
