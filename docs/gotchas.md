@@ -48,3 +48,8 @@ PowerShell 5.1 also breaks an argument that contains double quotes into several 
 ## 10. Two copies of the API on Windows (#43)
 `dotnet run` failed with MSB3026 "file is locked by FleMot.Api". Another copy of the API was already running in a terminal, and Windows locks a running .exe.
 **Rule:** before you build or run the API, check `Get-Process FleMot.Api`. Stop only the process you started, by its id, never every FleMot.Api process.
+
+## 11. A push before the commit made the PR empty (#47)
+`git push` ran before `git commit`, so GitHub received a branch equal to `main` and had nothing to compare.
+The commit stayed on the local machine only.
+**Rule:** commit first, then run `git status -sb`, then push. `[ahead N]` means N commits are not pushed yet.
