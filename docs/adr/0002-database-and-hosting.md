@@ -12,7 +12,8 @@ Two users who search the same word must share one cache entry.
 Issue #12 showed the cost of the current model: the save limit and the duplicate check were not atomic.
 These rules are easier to enforce with `UNIQUE` constraints, foreign keys and transactions.
 
-The backend must go online early (Sprint 4), so every later sprint is deployed and tested in production.
+The backend goes online only before the MVP test release (Sprint 9). The VPS and the domain cost money every month, so they are bought only when a complete MVP exists that people can test.
+Until then, the backend runs locally with Docker Compose. The `api` and `db` services are the ones the VPS will run; the deploy sprint adds `caddy`.
 The budget is a few euros per month, and one junior developer does both the code and the operations.
 The product is also a portfolio project, so the setup must be explainable and reproducible from the repository.
 Nobody knows yet if the app will find users. So the first setup must cost as little money and as few steps as possible,
