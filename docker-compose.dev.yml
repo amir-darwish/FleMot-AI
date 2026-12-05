@@ -1,42 +1,41 @@
-version: '3.8'
+# Databases only: the api runs on the host with `dotnet run` and connects to localhost:5433.
+name: flemot-dev
 
 services:
-  api:
-    container_name: flemot-api
-
-    # Construction de l’image à partir du dossier backend
-    build:
-      context: ./backend
-
-    # Exposition du port 8000 sur la machine locale relié au port 8080 du conteneur
+  db:
+    image: postgres:17
+    # 5433 because 5432 is often taken by another local Postgres.
     ports:
-      - "8000:8080"
-
-    # Attendre que le service mongo soit lancé avant de démarrer
-    depends_on:
-      - mongo
-
-    # Charger les variables d’environnement depuis le fichier .env
-
-    # --- Partie spéciale pour le développement ---
-    # Synchronisation du code source entre la machine et le conteneur
-    volumes:
-      # Les modifications dans ./backend sont visibles immédiatement dans /src du conteneur
-      - ./backend:/src
+      - "127.0.0.1:5433:5432"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      - MongoDbSettings__ConnectionString=${MONGO_CONNECTION_STRING}
-      - MongoDbSettings__DatabaseName=${MONGO_DATABASE_NAME}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-    command: dotnet watch run --urls "http://*:8080"
-    
-    
+      POSTGRES_USER: flemot
+      POSTGRES_DB: flemot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 30s      
-      timeout: 10s        
-      retries: 3          
-      start_period: 10s  
-    
-    # ---------------------------------------------------------
+      test: ["CMD", "pg_isready", "-U", "flemot", "-d", "flemot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Old backend database, removed at the cutover.
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  pgdata:
+  mongo-data:

@@ -145,4 +145,24 @@ Subscriptions and payments are not implemented; the subscription screen is a pla
 Remaining setup issues:
 
 - Token refresh currently uses the Web Firebase SDK while sign-in uses the native SDK; align the authentication code on the native SDK.
-- For Docker development, use an SDK image with a matching entrypoint and working directory for `dotnet watch`. Before deploying, map database variables to `MongoDbSettings__ConnectionString` and `MongoDbSettings__DatabaseName`.
+
+### Local containers
+
+Copy `.env.example` to `.env` and replace every `change-me`. Both compose files read it.
+
+`docker-compose.dev.yml` runs only the databases: Postgres on `127.0.0.1:5433` and the old MongoDB. Use it when you run the API on your machine with `dotnet run`.
+
+If you created the `flemot-postgres` container by hand, replace it with the compose one:
+
+```powershell
+docker stop flemot-postgres
+docker rm flemot-postgres
+docker compose -f docker-compose.dev.yml up -d
+```
+
+`docker-compose.yml` runs the API image and its Postgres together. The API listens on `127.0.0.1:8080` only, and the database has no host port.
+
+```powershell
+docker compose up -d --build
+curl.exe http://127.0.0.1:8080/health
+```

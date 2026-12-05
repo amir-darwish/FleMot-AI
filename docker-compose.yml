@@ -1,29 +1,35 @@
-version: '3.8'
+# A fixed project name keeps these containers and volumes apart from docker-compose.dev.yml,
+# which lives in the same folder and would otherwise share the folder-based name.
+name: flemot
 
 services:
-  # Ce service est la base de données MongoDB
-  # Il sert aussi bien en développement qu'en production locale
-  mongo:
-    
-    image: mongo:8
-    container_name: flemot-mongo-db
-    
+  api:
+    build:
+      context: ./backend
+    # Local testing only: bound to 127.0.0.1 so other machines on the network cannot reach it.
+    # Sprint 9 removes this port; Caddy becomes the only public entry point (ADR 0002).
     ports:
-      - "27017:27017"
-    # Volume pour garder les données persistantes, même après redémarrage
-    volumes:
-      - mongo-data:/data/db
+      - "127.0.0.1:8080:8080"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
-      
+      Postgres__ConnectionString: ${Postgres__ConnectionString}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    # No ports: only services on this compose network can reach the database.
+    environment:
+      POSTGRES_USER: flemot
+      POSTGRES_DB: flemot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+      test: ["CMD", "pg_isready", "-U", "flemot", "-d", "flemot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
-  # Volume Docker pour stocker les données MongoDB
-  mongo-data:
+  pgdata:
