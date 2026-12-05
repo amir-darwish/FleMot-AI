@@ -20,3 +20,31 @@ The old JWT events used `Console.WriteLine` with the whole exception, which can 
 The first Sprint 3 draft said "no docker-compose.yml exists". Three compose files existed at the repo root.
 An independent review caught it before any issue was created.
 **Rule:** every fact about the current repo in a plan or doc is checked with a command (`ls`, `grep`, `gh`) before it is written down.
+
+## 5. Local build hides warnings that CI shows (#28)
+An incremental `dotnet build` skips unchanged files, so old warnings do not appear.
+CI starts from a clean machine and sees every warning, and `-warnaserror` fails the build.
+**Rule:** before opening a PR, run `dotnet build -warnaserror --no-incremental` once.
+
+## 6. Removing `?` from a DTO does not stop nulls (#28)
+Nullable annotations are compile-time only. `System.Text.Json` still sets a missing field to null,
+even when the property is `string`.
+**Rule:** keep request DTO fields nullable when the client may omit them, and handle the null once in the service.
+
+## 7. dotnet format needs several passes (#16)
+`dotnet format style` fixes only part of the IDE0008 warnings in one run, when several `var` depend on each other.
+It also sorts `using` lines, even with `--diagnostics`.
+**Rule:** run it until `dotnet build` shows no more warnings, and expect the using changes in the diff.
+
+## 8. A failure test with a malformed connection string passes for the wrong reason (#31)
+An unreachable-database test used `"Host:1"`. Npgsql rejects it while parsing, so the test would turn green without testing a refused connection.
+**Rule:** a failure test uses a well-formed input that fails for exactly the reason in its name, for example `Host=127.0.0.1;Port=1;...;Timeout=2`.
+
+## 9. PowerShell here-strings and native commands (#31)
+In PowerShell a here-string after a command is an argument, not stdin, so `-F -` and `--body-file -` read nothing.
+PowerShell 5.1 also breaks an argument that contains double quotes into several arguments.
+**Rule:** pipe the text: `@'...'@ | git commit -F -` and `@'...'@ | gh pr create ... --body-file -`. Use a file for non-ASCII text.
+
+## 10. Two copies of the API on Windows (#43)
+`dotnet run` failed with MSB3026 "file is locked by FleMot.Api". Another copy of the API was already running in a terminal, and Windows locks a running .exe.
+**Rule:** before you build or run the API, check `Get-Process FleMot.Api`. Stop only the process you started, by its id, never every FleMot.Api process.
