@@ -1,39 +1,23 @@
-# --- Étape 1 : Construction ---
-# Image avec SDK .NET pour compiler
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build  
-RUN apt-get update && apt-get install -y curl
+# --- Stage 1: build (SDK image, never shipped) ---
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
 
+# Restore in its own layer so it stays cached until the csproj changes.
+COPY ["FleMot.Api/FleMot.Api.csproj", "FleMot.Api/"]
+RUN dotnet restore "FleMot.Api/FleMot.Api.csproj"
 
-# Dossier de travail
-WORKDIR /src  
+COPY . .
+WORKDIR /src/FleMot.Api
 
-# Copier fichier projet + restaurer dépendances (cache utile)
-COPY ["FleMot.Api/FleMot.Api.csproj", "FleMot.Api/"]  
-RUN dotnet restore "FleMot.Api/FleMot.Api.csproj"  
+# publish builds the project itself: a separate build step would compile twice.
+RUN dotnet publish "FleMot.Api.csproj" -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
-# Copier le reste du code
-COPY . .  
-WORKDIR "/src/FleMot.Api"  
+# --- Stage 2: runtime (ASP.NET image only, no SDK, no extra tools) ---
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
 
-# Compiler en mode Release
-RUN dotnet build "FleMot.Api.csproj" -c Release -o /app/build  
+COPY --from=build /app/publish .
+USER app
+ENTRYPOINT ["dotnet", "FleMot.Api.dll"]
 
-# Publier version finale légère
-FROM build AS publish  
-RUN dotnet publish "FleMot.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false  
-
-# --- Étape 2 : Image finale ---
-# Image runtime seulement (sans SDK)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0  
-RUN apt-get update && apt-get install -y curl
-
-WORKDIR /app  
-
-# Copier fichiers publiés
-COPY --from=publish /app/publish .  
-
-# Ouvrir port 8080
-EXPOSE 8080  
-
-# Lancer l’application
-ENTRYPOINT ["dotnet", "FleMot.Api.dll"]  
+EXPOSE 8080

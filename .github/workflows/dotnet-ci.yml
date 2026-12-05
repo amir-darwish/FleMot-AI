@@ -23,3 +23,8 @@ jobs:
 
       - name: Run tests
         run: dotnet test ./backend --no-build
+
+      - name: Build Docker image and check it runs as non-root
+        run: |
+          docker build -t flemot-api:local ./backend
+          test "$(docker run --rm --entrypoint id flemot-api:local -un)" = "app"
