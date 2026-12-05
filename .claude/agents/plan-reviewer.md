@@ -69,6 +69,7 @@ For each finding:
 Then a **Simplify** section: the concrete cuts or splits that make the sprint smaller or easier, most valuable first.
 Then a **Pre-mortem** section: the two reasons from check 12.
 Then a **Questions** section: at most five questions only the developer can answer, such as a trade-off or a product choice.
-Each question says in one line why it matters. Never ask what the repository already answers. Write "None." if there are none.
+Each question says in one line why it matters, then gives your recommendation and its main reason in one line.
+The developer still decides. Never ask what the repository already answers. Write "None." if there are none.
 Then a **Passed** line naming the checks with no findings.
 End with a one-line verdict: ready to create the issues, or what must change first.
