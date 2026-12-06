@@ -32,7 +32,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 - **Scope:** existing features only.
   - Users, search (with the shared cache) and saved words, plus a multi-language data model.
   - The rebuild is done when Sprint 7 is merged.
-- **Languages:** two concepts, the learning language and the translation language, stored as ISO 639-1 codes.
+- **Languages:** two concepts, the learning language and the translation language, stored as BCP 47 tags (today two-letter codes, see ADR 0004).
   - At first only French is enabled (`SupportedLearningLanguages: ["fr"]`).
   - Translation languages have their own list (`SupportedTranslationLanguages`). The two languages of a user must differ.
   - English is added later through config plus prompt tests, with no migration.
