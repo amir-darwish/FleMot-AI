@@ -51,7 +51,7 @@ with translations, and the user saves words to a personal list (standard: 10 wor
 
 ## Where to look
 - `ARCHITECTURE.md`: folders, dependency rules, request flow, invariants.
-- `ARCHITECTURE.md` describes the target design. Until cutover, names in it may not exist in the code yet.
+- `ARCHITECTURE.md` describes the target design. Until the rebuild is done (Sprint 7), names in it may not exist in the code yet.
 - `docs/rebuild-plan.md`: the agreed rebuild decisions and sprints.
 - `docs/adr/`: why each decision was made. Index in `docs/adr/README.md`.
 - `docs/gotchas.md`: bugs we already paid for. Read it before touching the same area.

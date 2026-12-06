@@ -5,6 +5,7 @@ Bugs we already paid for. Each entry says what went wrong and the rule that prev
 ## 1. Gemini errors looked like an invalid word (#9)
 The old `GeminiService` caught every exception and returned an empty list. A Gemini outage became a 400
 "invalid word", and HTTP errors became a raw 500.
+It even threw its own `ArgumentException` inside that `try`, so the catch swallowed the invalid-word signal too.
 **Rule:** an invalid word and an unavailable service are two different domain exceptions (400 and 503).
 Never catch an exception just to return an empty result.
 
