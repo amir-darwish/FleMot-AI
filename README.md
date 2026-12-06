@@ -11,6 +11,9 @@ FleMot AI helps French learners study words in context. The mobile app lets user
 - Backend duplicate detection and a ten-word save limit for standard accounts.
 - Translation language stored per user, defaulting to English; changing it is available through the API only.
 
+The backend is being rebuilt under `/api/v1` (see `docs/rebuild-plan.md`). The old API was removed,
+so the mobile app does not work with the current backend until it calls `/api/v1`.
+
 ## Screenshots
 
 Screenshots from an earlier development version.
@@ -26,10 +29,10 @@ Screenshots from an earlier development version.
 | Mobile | React Native 0.81.1, React 19.1, TypeScript, React Navigation, Axios |
 | Authentication and storage | Firebase Authentication, Google Sign-In, Keychain, AsyncStorage |
 | Backend | ASP.NET Core / .NET 9, JWT bearer authentication, Swagger |
-| Database and generation | MongoDB, MongoDB .NET Driver, Gemini REST API (`gemini-2.5-flash-lite`) |
+| Database and generation | PostgreSQL, EF Core with Npgsql; Gemini returns with the search rebuild |
 | Tests | xUnit, Moq, ASP.NET Core test hosting, Testcontainers, Jest |
 
-The mobile app sends Firebase ID tokens to the API. Backend controllers call services and MongoDB repositories; Gemini requests stay on the server.
+The mobile app sends Firebase ID tokens to the API. The backend checks the token and stores its data in PostgreSQL; Gemini requests stay on the server.
 
 Code lives in `backend/FleMot.Api/` and `mobile-app/FleMotApp/`; backend tests are in `backend/FleMot.Api.Tests/`. Docker definitions and a backend GitHub Actions workflow are also included.
 
@@ -41,20 +44,20 @@ Start each terminal at the repository root unless stated otherwise. Replace `<PL
 
 - .NET 9 SDK and runtime: the backend and test projects target `net9.0`.
 - Node.js 20.19.4 or newer and npm, matching the locked React Native package's requirement.
-- A local MongoDB installation; Compose specifies MongoDB 8.
+- Docker Desktop, for the local PostgreSQL database and the integration tests.
 - Android Studio, a compatible JDK, and an emulator or USB-debugging device. Configure `JAVA_HOME`, `ANDROID_HOME`, and platform tools.
 - Android SDK/Build Tools 36 and NDK `27.1.12297006`. Minimum device API is 24; the project uses Gradle wrapper `8.14.3`. The JDK version is not pinned.
 - A Firebase project and a backend Gemini API key you control. Firebase sign-in and generation need internet access.
 
-### 2. Start MongoDB
+### 2. Start PostgreSQL
 
-Start your local MongoDB service, or create a data directory and run this in a separate terminal:
+Copy `.env.example` to `.env` and replace every `change-me`. Then start the development database on `127.0.0.1:5433`:
 
 ```powershell
-mongod --dbpath "<EXISTING_DATA_DIRECTORY>" --bind_ip 127.0.0.1 --port 27017
+docker compose -f docker-compose.dev.yml up -d
 ```
 
-Keep MongoDB running and use its connection string in step 4, including authentication details if enabled. Collections are created through API writes; no seed command is provided.
+Use the `POSTGRES_PASSWORD` from `.env` in the connection string of step 4.
 
 ### 3. Configure Firebase Authentication
 
@@ -72,10 +75,8 @@ In a new PowerShell terminal, from the repository root:
 
 ```powershell
 cd backend
-$env:MongoDbSettings__ConnectionString = "<YOUR_LOCAL_MONGODB_CONNECTION_STRING>"
-$env:MongoDbSettings__DatabaseName = "FleMotLocal"
+$env:Postgres__ConnectionString = "Host=localhost;Port=5433;Database=flemot;Username=flemot;Password=<POSTGRES_PASSWORD>"
 $env:Firebase__ProjectId = "<YOUR_FIREBASE_PROJECT_ID>"
-$env:GEMINI_API_KEY = "<YOUR_BACKEND_GEMINI_API_KEY>"
 
 dotnet restore FleMot.sln
 dotnet run --project FleMot.Api/FleMot.Api.csproj --launch-profile http --urls http://0.0.0.0:5081
@@ -86,6 +87,8 @@ Do not commit credentials. The API reads process environment variables; `dotnet 
 Swagger: `http://localhost:5081/swagger`. The command binds port 5081 on all interfaces for device access; use a trusted local network and appropriate firewall rules.
 
 ### 5. Configure and start the Android app
+
+These steps describe the old API, which was removed. The app works again once it calls `/api/v1`.
 
 The mobile app currently hardcodes a tunnel address in three files. Replace all three before running:
 
@@ -123,7 +126,7 @@ cd backend
 dotnet test FleMot.sln
 ```
 
-Backend tests cover service rules, mocked Gemini parsing, and HTTP endpoints. Integration tests start MongoDB 7.0 through Docker and require a running Linux-container engine. They do not test live Firebase or Gemini services.
+Backend tests cover the health check, the global error handler, Swagger exposure and the Firebase settings. Integration tests start PostgreSQL through Testcontainers and require a running Linux-container engine. They do not test live Firebase.
 
 Mobile, from the repository root after dependency installation:
 
@@ -150,7 +153,7 @@ Remaining setup issues:
 
 Copy `.env.example` to `.env` and replace every `change-me`. Both compose files read it.
 
-`docker-compose.dev.yml` runs only the databases: Postgres on `127.0.0.1:5433` and the old MongoDB. Use it when you run the API on your machine with `dotnet run`.
+`docker-compose.dev.yml` runs only the database: Postgres on `127.0.0.1:5433`. Use it when you run the API on your machine with `dotnet run`.
 
 If you created the `flemot-postgres` container by hand, replace it with the compose one:
 
