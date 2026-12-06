@@ -54,3 +54,10 @@ PowerShell 5.1 also breaks an argument that contains double quotes into several 
 `git push` ran before `git commit`, so GitHub received a branch equal to `main` and had nothing to compare.
 The commit stayed on the local machine only.
 **Rule:** commit first, then run `git status -sb`, then push. `[ahead N]` means N commits are not pushed yet.
+
+## 12. We polished code that was deleted five days later (#16)
+On 2026-12-01, #16 and two small fixes changed about 240 lines of the old MongoDB code
+(explicit types, readonly fields, null defaults) so that CI stayed green.
+On 2026-12-05 we learned nobody used the old API, and deleted all of it.
+**Rule:** before a rebuild, ask first who still uses the old code. If nobody does, tag it and delete it before building.
+If it must stay for a while, exclude it from new style rules in `.editorconfig` instead of fixing it.
