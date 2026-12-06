@@ -12,13 +12,15 @@ Issue #9 was paused on 2026-11-28 so the backend can be rebuilt feature by featu
 Goal: a simple, consistent backend with written rules (ADRs), built by me (junior developer), reviewed by Claude.
 
 ## Decisions agreed
-- **Strategy:** Strangler Fig inside the existing solution. New code goes in under `/api/v1`, one feature at a time. The old code is deleted at cutover.
+- **Strategy:** New code goes in under `/api/v1`, one feature at a time.
+  Nobody used the old API, so the old code and MongoDB are deleted before Sprint 5, in one PR. The tag `legacy-mongo-api` keeps the old code.
+  The mobile app is a known break until it calls `/api/v1`.
 - **API contract:** free to break. The API is a product contract for mobile and web, and must contain no client-specific logic.
 - **Endpoints:** Controllers, not Minimal APIs.
 - **Hosting:** a small VPS (a few euros per month) with Docker Compose. It runs the API, PostgreSQL and Caddy (reverse proxy with automatic HTTPS).
 - **Database:** PostgreSQL + EF Core.
   - The current MongoDB holds only local test data, so nothing is migrated.
-  - Both databases run side by side until cutover; MongoDB is then removed completely.
+  - MongoDB is removed completely before Sprint 5, together with the old code.
 - **Structure:** one project with feature folders and repositories.
   - Folders: `Features/{Users,Search,Words}` (controller, service, repository interface, rules, entity, DTOs), `Infrastructure/{Db,Gemini}` (`AppDbContext`, EF configurations, migrations, repository implementations, Gemini client), `Shared/{Errors,Auth}`.
   - Rules to write into ADR 0001:
@@ -29,9 +31,9 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
     5. Business rules are pure functions (e.g. `WordRules.CanSave`) and are unit-tested without a database.
 - **Scope:** existing features only.
   - Users, search (with the shared cache) and saved words, plus a multi-language data model.
-  - The rebuild is done when the old code is deleted.
+  - The rebuild is done when Sprint 7 is merged.
 - **Languages:** two concepts, the learning language and the translation language, stored as ISO 639-1 codes.
-  - At cutover only French is enabled (`SupportedLearningLanguages: ["fr"]`).
+  - At first only French is enabled (`SupportedLearningLanguages: ["fr"]`).
   - Translation languages have their own list (`SupportedTranslationLanguages`). The two languages of a user must differ.
   - English is added later through config plus prompt tests, with no migration.
 - **Auth:** keep Firebase Auth with the current JwtBearer validation. Token failures are logged through `ILogger`, without the full exception.
@@ -49,7 +51,8 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - Unit tests cover the pure rules (rules, normalization, pre-filter, example count) and the Gemini client (with a mocked `HttpMessageHandler`).
   - Integration tests cover every endpoint: `WebApplicationFactory` with a real Postgres from Testcontainers and a fake Gemini.
   - Few or no mock-based service tests.
-  - One container per test run; Respawn resets the DB between tests.
+  - One container per test run. The DB is reset between tests: `TRUNCATE` while there is one table.
+    Sprint 6 decides whether Respawn is needed, when more tables exist.
   - No coverage target. Each issue tests its success path and every error code listed in `api-v1.md`.
   - Unit tests carry `[Trait("Category","Unit")]`.
 - **CI:** GitHub Actions runs build + all tests on every PR, starting in the Skeleton sprint. `main` has branch protection and requires a green CI.
@@ -107,18 +110,29 @@ There is no VPS and no domain yet. They are bought only for a complete MVP that 
 So nothing is deployed before the Deploy sprint. This sprint makes the production containers run locally instead.
 - The Dockerfile runs as the non-root `app` user, with a `.dockerignore`. CI builds the image on every PR.
 - `docker-compose.yml` runs `api` and `db`. The api port is published on `127.0.0.1` only, until the Deploy sprint adds Caddy.
-- `docker-compose.dev.yml` runs the dev database (host port 5433) and MongoDB until cutover. It replaces the hand-made `flemot-postgres` container.
+- `docker-compose.dev.yml` runs the dev database (host port 5433). It also runs MongoDB until the old code is removed before Sprint 5. It replaces the hand-made `flemot-postgres` container.
 - Done when `docker compose up` answers `Healthy` on `/health`, and 503 when `db` is stopped.
+
+**Before Sprint 5 – Remove the old backend**
+Nobody used the old API, so the old code goes now instead of in Sprint 8.
+1. This plan is updated first, because the old code is the source of the inventory under Sprints 6 and 7.
+2. The annotated tag `legacy-mongo-api` is created on `main` and pushed.
+3. One PR deletes the old controllers, services, repositories, models, exceptions and their tests, `FleMot.Api.http`,
+   and the MongoDB packages, config and dev container. It is a breaking change, so it has its own issue with no milestone.
+- Done when `git grep -i mongo` matches only history in the docs, `docker compose up` answers `Healthy`, and the build and tests are green.
 
 **Sprint 5 – Users**
 - ADR 0004.
 - Moved here from Sprint 3, because this sprint is their first real use:
   - `PlanLimits` with the options pattern.
   - The first migration (the `users` table), applied when the API starts. `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design`.
-  - Respawn, to reset the DB between tests.
+    A config switch turns it off for the tests that start the API without a database.
+  - A per-test DB reset with `TRUNCATE`.
   - `DomainException` with its `Code`, added with the first real domain exception.
-  - `UseStatusCodePages` + `CustomizeProblemDetails` for the `unauthorized`, `forbidden` and `rate_limited` codes, and `validation_failed`.
-  This is a lot for one sprint: split it when its issues are planned.
+  - `UseStatusCodePages` + `CustomizeProblemDetails` for the `unauthorized` code, and `validation_failed`.
+    `rate_limited` moves to Sprint 6, its first use. `forbidden` waits for its first rule.
+- The race on the first `GET /api/v1/me` moves to Sprint 6, which builds the same unique-violation handling for the word cache.
+  Until then the `UNIQUE firebase_uid` constraint keeps the data correct, and a rare 500 is fixed by a retry.
 - The `users` table: own Guid, `UNIQUE firebase_uid`, plan, languages, created_at.
 - `GET /api/v1/me` gets or creates the user from the Firebase token. This is the only place a user is created.
 - `PUT /api/v1/me/languages` takes codes validated against the supported-languages config.
@@ -127,6 +141,17 @@ So nothing is deployed before the Deploy sprint. This sprint makes the productio
 - After the first migration, `docker compose up` still answers `Healthy`. Testcontainers does not test the migration that runs when the container starts.
 
 **Sprint 6 – Search (the largest sprint: split it in two if an issue would take more than 1–2 days)**
+- First step: read the old search code at the tag, and compare it with this plan. Each gap becomes a "Done when" line.
+  Files: `Services/GeminiService.cs`, `Services/WordSearchService.cs`, `Controllers/WordsController.cs`, `Models/Gemini/`,
+  and the tests `GeminiServiceTests`, `WordSearchLogicTests`, `WordControllerTests`.
+  Read a file with `git show legacy-mongo-api:backend/FleMot.Api/Services/GeminiService.cs`.
+- Kept from the old code:
+  - ADR 0005 decides how the structured output marks an invalid word: a field, not a text search for "error".
+  - The prompt uses the language name ("English"), mapped from the ISO code.
+  - The model name (`gemini-2.5-flash-lite` today) lives in the Gemini options, not in code.
+  - A pure rule checks the generated examples: count and non-empty fields. A bad answer gives 503, not 400.
+- Moved here from Sprint 5: the race on the first `GET /api/v1/me` (a unique violation becomes a re-read),
+  the `rate_limited` code, and the choice between `TRUNCATE` and Respawn.
 - ADR 0005 also decides the cache key. Read the hit and miss logs first. The two options:
   - one entry per language pair, `UNIQUE(word, learning_lang, translation_lang)`, as planned below.
     Simple, but each translation language needs its own Gemini call and its own cache.
@@ -164,6 +189,10 @@ So nothing is deployed before the Deploy sprint. This sprint makes the productio
   - 400, 503 and 429 (integration)
 
 **Sprint 7 – Saved words**
+- First step: read the old saved-words code at the tag, and compare it with this plan. Each gap becomes a "Done when" line.
+  Files: `Services/WordSaveService.cs`, `Services/WordListService.cs`, `Controllers/PersonalWordsController.cs`,
+  `DataAccess/PersonalWordRepository.cs`, and the tests `PersonalWordsControllerTests`, `WordSaveServiceTests`, `WordListServiceTests`.
+- The saved-word count is a `COUNT` of `saved_words` rows. There is no counter column, so it cannot drift.
 - `SavedWord` = (id, user_id, `word_entry_id`, saved_at), with `UNIQUE(user_id, word_entry_id)` and a cascade from `User`. The examples are not copied.
 - Save:
   - one transaction through `IUnitOfWork`
@@ -172,9 +201,9 @@ So nothing is deployed before the Deploy sprint. This sprint makes the productio
 - List with pagination. Delete gives 404 if the word is unknown or belongs to another user, so the API never reveals that an id exists.
 - Integration tests: limit, duplicate, isolation between users, delete.
 
-**Sprint 8 – Cutover**
-- Point the mobile app at `/api/v1`, or record it as a known break.
-- Delete the old controllers, services, repositories, models, the MongoDB packages, config and container, and the stale `FleMot.Api.http`.
+**Sprint 8 – Cutover (done early)**
+The old code is removed before Sprint 5 instead. The mobile app stays a known break until it calls `/api/v1`.
+The sprint numbers are kept, so the documents that name Sprint 9 stay correct.
 
 **Sprint 9 – Deploy (before the MVP test release)**
 The items moved out of Sprint 4. Their issues are planned when the VPS and the domain are bought.
