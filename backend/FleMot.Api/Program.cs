@@ -1,17 +1,12 @@
-using FleMot.Api.DataAccess;
 using FleMot.Api.Infrastructure.Db;
-using FleMot.Api.Services;
 using FleMot.Api.Shared.Auth;
 using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-
-using MongoDB.Driver;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -85,18 +80,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ClockSkew = TimeSpan.FromMinutes(5)
         };
     });
-builder.Services.AddScoped<IWordListService, WordListService>();
-builder.Services.AddScoped<IWordSaveService, WordSaveService>();
-builder.Services.AddScoped<IPersonalWordRepository, PersonalWordRepository>();
-builder.Services.AddScoped<IWordSearchService, WordSearchService>();
-builder.Services.AddHttpClient<IGeminiService, GeminiService>();
-builder.Services.AddSingleton<IMongoClient>(s =>
-    new MongoClient(builder.Configuration.GetValue<string>("MongoDbSettings:ConnectionString")));
-builder.Services.AddScoped<IMongoDatabase>(s =>
-    s.GetRequiredService<IMongoClient>()
-        .GetDatabase(builder.Configuration.GetValue<string>("MongoDbSettings:DatabaseName")));
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IUserService, UserService>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>

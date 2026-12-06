@@ -1,7 +1,7 @@
 # Architecture
 
-This file describes the target backend. The old code in `backend/FleMot.Api` (Controllers/, Services/,
-DataAccess/, MongoDB) is being replaced feature by feature and is deleted at cutover.
+This file describes the target backend. The old MongoDB code was deleted before Sprint 5 (tag `legacy-mongo-api`),
+and the new code is built feature by feature. Until Sprint 7 is done, some names below do not exist yet.
 See `docs/rebuild-plan.md`.
 
 ## Bird's-eye view
