@@ -35,6 +35,7 @@ All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features,
 - Small chores (no behavior change, under ~30 minutes) need no issue. They still go through a branch
   and a PR. The branch has no number: `chore/short-name`.
 - If you notice a problem outside the current issue, propose a new issue instead of fixing it.
+- Before planning work that replaces old code, ask who still uses the old code, and plan its deletion date first.
 - An issue is done when: it builds, tests pass, and the PR says `Closes #<n>`.
 
 ## Project
