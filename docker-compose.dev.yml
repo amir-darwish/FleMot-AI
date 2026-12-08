@@ -3,7 +3,7 @@ name: flemot-dev
 
 services:
   db:
-    image: postgres:17
+    image: postgres:18
     # 5433 because 5432 is often taken by another local Postgres.
     ports:
       - "127.0.0.1:5433:5432"
@@ -12,7 +12,7 @@ services:
       POSTGRES_DB: flemot
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "flemot", "-d", "flemot"]
       interval: 5s

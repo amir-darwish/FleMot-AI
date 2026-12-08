@@ -17,14 +17,14 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres:17
+    image: postgres:18
     # No ports: only services on this compose network can reach the database.
     environment:
       POSTGRES_USER: flemot
       POSTGRES_DB: flemot
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "flemot", "-d", "flemot"]
       interval: 5s

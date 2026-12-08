@@ -212,6 +212,7 @@ The items moved out of Sprint 4. Their issues are planned when the VPS and the d
 - `.env` with `chmod 600`. `restart: unless-stopped` and Docker log rotation on every service.
 - Backups: a nightly `pg_dump` script with 7 days kept, the provider's server backups, and one restore test on real tables, written in `docs/runbook.md`.
 - An external uptime monitor on `/health`.
+- Each deploy runs `docker compose pull` before `docker compose up -d`. The images use major tags (`postgres:18`), so security fixes arrive only through a pull.
 - The Google budget alert and quota cap on the Gemini key. If Gemini is called from anywhere public before this sprint, they come first.
 
 ## After the rebuild
