@@ -31,6 +31,7 @@ public class HealthTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFact
                 // not because the string cannot be parsed. Timeout keeps the test fast if the port hangs.
                 builder.UseSetting("Postgres:ConnectionString",
                     "Host=127.0.0.1;Port=1;Username=x;Password=x;Database=x;Timeout=2");
+                builder.UseSetting("Postgres:MigrateOnStartUp", "false");
             });
         HttpClient client = unreachableDbFactory.CreateClient();
 
