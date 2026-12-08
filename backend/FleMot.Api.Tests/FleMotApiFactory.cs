@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 
@@ -9,7 +7,7 @@ namespace FleMot.Api.Tests;
 
 public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:17.11").Build();
+    private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:18").Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
