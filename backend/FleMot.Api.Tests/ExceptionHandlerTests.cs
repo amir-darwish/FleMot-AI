@@ -18,6 +18,7 @@ public class ExceptionHandlerTests
             {
                 // Required at startup but never used: this test does not touch the database.
                 builder.UseSetting("Postgres:ConnectionString", "Host=unused");
+                builder.UseSetting("Postgres:MigrateOnStartUp", "false");
                 builder.ConfigureTestServices(services =>
                     services.AddControllers().AddApplicationPart(typeof(ThrowingController).Assembly));
             });

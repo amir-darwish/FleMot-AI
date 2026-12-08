@@ -15,6 +15,7 @@ public class FirebaseOptionsTests
                builder.UseSetting("Firebase:ProjectId", "");
                // Valid Postgres setting so that Firebase is the only reason startup can fail.
                builder.UseSetting("Postgres:ConnectionString", "Host=unused");
+               builder.UseSetting("Postgres:MigrateOnStartUp", "false");
            });
 
        // Act + Assert

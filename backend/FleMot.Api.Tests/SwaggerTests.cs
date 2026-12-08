@@ -15,6 +15,7 @@ public class SwaggerTests
                 builder.UseEnvironment("Production");
                 // Required at startup but never used: this test does not touch the database.
                 builder.UseSetting("Postgres:ConnectionString", "Host=unused");
+                builder.UseSetting("Postgres:MigrateOnStartUp", "false");
             });
 
         HttpClient client = factory.CreateClient();

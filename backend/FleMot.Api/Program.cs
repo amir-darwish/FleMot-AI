@@ -94,11 +94,19 @@ builder.Services.AddCors(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database");
-
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 WebApplication app = builder.Build();
+
+// Before app.Run, so the API never takes a request while the schema is behind the code.
+// Safe only while one API instance runs; tests without a database turn it off.
+PostgresOptions postgresOptions = app.Services.GetRequiredService<IOptions<PostgresOptions>>().Value;
+if (postgresOptions.MigrateOnStartUp)
+{
+    await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+    AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 // First in the pipeline, so it catches exceptions from every middleware after it.
 app.UseExceptionHandler();

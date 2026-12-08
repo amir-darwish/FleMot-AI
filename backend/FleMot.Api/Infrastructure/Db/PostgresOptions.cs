@@ -9,4 +9,6 @@ public sealed class PostgresOptions
     
     [Required]
     public string ConnectionString { get; init; } = string.Empty;
+
+    public bool MigrateOnStartUp { get; init; } = true;
 }
