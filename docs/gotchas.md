@@ -61,3 +61,13 @@ On 2026-12-01, #16 and two small fixes changed about 240 lines of the old MongoD
 On 2026-12-05 we learned nobody used the old API, and deleted all of it.
 **Rule:** before a rebuild, ask first who still uses the old code. If nobody does, tag it and delete it before building.
 If it must stay for a while, exclude it from new style rules in `.editorconfig` instead of fixing it.
+
+## 13. A missing `await` passed the tests (#56)
+`SaveChangesAsync` was called without `await` in `UserService`. The tests stayed green, because the local database saved before the request ended.
+In production, a failed save would be lost and the client would get 200 for a user that does not exist.
+**Rule:** warning CS4014 is a bug. A build with any warning is not done.
+
+## 14. CI failed on a vulnerability the local build did not show (#63)
+A new advisory made CI fail with NU1903, because CI runs `dotnet build -warnaserror` and NuGet audit turns the advisory into a warning.
+The local build stayed clean, because a no-op restore reuses the old audit result.
+**Rule:** when CI reports NU19xx, run `dotnet restore --force` locally before you trust a clean build.
