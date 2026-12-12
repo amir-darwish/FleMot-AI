@@ -1,3 +1,4 @@
+using FleMot.Api.Features.Users;
 using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Shared.Auth;
 using FleMot.Api.Shared.Errors;
@@ -53,6 +54,28 @@ builder.Services.AddOptions<PostgresOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddOptions<LanguageOptions>()
+    .Bind(builder.Configuration.GetSection(LanguageOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(options =>
+            options.SupportedLearningLanguages.Contains(options.DefaultLearningLanguage, StringComparer.OrdinalIgnoreCase)
+            && options.SupportedTranslationLanguages.Contains(options.DefaultTranslationLanguage, StringComparer.OrdinalIgnoreCase),
+        "Each default language must be in its supported list.")
+    .Validate(options =>
+            !string.Equals(options.DefaultLearningLanguage, options.DefaultTranslationLanguage, StringComparison.OrdinalIgnoreCase),
+        "The default learning and translation languages must differ.")
+    .ValidateOnStart();
+
+// ValidateDataAnnotations does not look inside nested objects, so each plan is checked here.
+builder.Services.AddOptions<PlanLimitsOptions>()
+    .Bind(builder.Configuration.GetSection(PlanLimitsOptions.SectionName))
+    .Validate(options => new[] { options.Standard, options.Premium }.All(limit =>
+            limit.ExamplesPerWord > 0
+            && limit.MaxSavedWords is null or > 0
+            && limit.SearchesPerDay is null or > 0),
+        "Every plan needs ExamplesPerWord > 0, and each other limit must be empty or > 0.")
+    .ValidateOnStart();
+
 builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptionsBuilder options) =>
 {
     PostgresOptions postgresOptions = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
@@ -60,6 +83,8 @@ builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptio
 });
 
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<UserService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();

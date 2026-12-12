@@ -1,5 +1,10 @@
+using FleMot.Api.Infrastructure.Db;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
 using Testcontainers.PostgreSql;
 
 
@@ -15,6 +20,14 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Postgres:ConnectionString", _postgresContainer.GetConnectionString());
     }
     
+    // TRUNCATE instead of DELETE: it empties the table in one step and does not scan the rows.
+    public async Task ResetDatabaseAsync()
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users");
+    }
+
     public async Task InitializeAsync()
     {
         await _postgresContainer.StartAsync();
