@@ -3,9 +3,6 @@ using System.Text.Json;
 
 using FleMot.Api.Infrastructure.Db;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +19,7 @@ public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
     public async Task GetMe_FirstCall_CreatesUserWithDefaults()
     {
         // Arrange
-        HttpClient client = CreateSignedInClient();
+        HttpClient client = factory.CreateSignedInClient();
 
         // Act
         HttpResponseMessage response = await client.GetAsync("/api/v1/me");
@@ -47,7 +44,7 @@ public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
     public async Task GetMe_SecondCall_ReturnsSameUser()
     {
         // Arrange
-        HttpClient client = CreateSignedInClient();
+        HttpClient client = factory.CreateSignedInClient();
 
         // Act
         string firstId = await GetMeIdAsync(client);
@@ -57,14 +54,6 @@ public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         Assert.Equal(firstId, secondId);
         Assert.Equal(1, await CountUsersAsync());
     }
-
-    // TestAuthHandler signs every request in with the same uid, so two calls are the same user.
-    private HttpClient CreateSignedInClient() =>
-        factory.WithWebHostBuilder(builder =>
-                builder.ConfigureTestServices(services =>
-                    services.AddAuthentication("Test")
-                        .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { })))
-            .CreateClient();
 
     private static async Task<string> GetMeIdAsync(HttpClient client)
     {
