@@ -71,3 +71,8 @@ In production, a failed save would be lost and the client would get 200 for a us
 A new advisory made CI fail with NU1903, because CI runs `dotnet build -warnaserror` and NuGet audit turns the advisory into a warning.
 The local build stayed clean, because a no-op restore reuses the old audit result.
 **Rule:** when CI reports NU19xx, run `dotnet restore --force` locally before you trust a clean build.
+
+## 15. Set-Content added a BOM to a C# file
+In Windows PowerShell 5.1, `Set-Content -Encoding utf8` writes a byte order mark at the start of the file.
+The diff showed a change on the first line of `UsersTests.cs` that nobody made.
+**Rule:** edit source files with the editor or the Edit tool. If a script must write a file, use `[System.IO.File]::WriteAllText` with `UTF8Encoding($false)`.

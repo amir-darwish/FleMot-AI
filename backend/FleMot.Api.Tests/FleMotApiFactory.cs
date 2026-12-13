@@ -1,7 +1,9 @@
 using FleMot.Api.Infrastructure.Db;
 
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +29,14 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users");
     }
+
+    // TestAuthHandler signs every request in with the same uid, so two calls are the same user.
+    public HttpClient CreateSignedInClient() =>
+        WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                    services.AddAuthentication("Test")
+                        .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { })))
+            .CreateClient();
 
     public async Task InitializeAsync()
     {
