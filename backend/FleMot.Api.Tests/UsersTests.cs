@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FleMot.Api.Tests;
 
-public class MeTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFactory>, IAsyncLifetime
+public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFactory>, IAsyncLifetime
 {
     // xUnit creates a new instance of this class for each test, so every test starts from an empty table.
     public Task InitializeAsync() => factory.ResetDatabaseAsync();
