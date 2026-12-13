@@ -59,3 +59,6 @@ used everywhere else.
 environment variables on the VPS.
 
 **Logging.** `ILogger` with message templates and JSON output. Secrets and tokens are never logged.
+
+**Tests.** Test classes are named after the feature they test, not the route: `UsersTests` for `Features/Users`.
+A test method is named after the request, the scenario and the result: `GetMe_SecondCall_ReturnsSameUser`.
