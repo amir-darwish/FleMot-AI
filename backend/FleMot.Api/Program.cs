@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using FleMot.Api.Features.Users;
 using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Shared.Auth;
@@ -116,7 +118,16 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        if (context.HttpContext.Response.StatusCode == StatusCodes.Status401Unauthorized)
+        {
+            context.ProblemDetails.Extensions.TryAdd("code", "unauthorized");
+        }
+    };
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
@@ -135,6 +146,7 @@ if (postgresOptions.MigrateOnStartUp)
 
 // First in the pipeline, so it catches exceptions from every middleware after it.
 app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
