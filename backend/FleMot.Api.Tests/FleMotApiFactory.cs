@@ -1,11 +1,13 @@
 using FleMot.Api.Infrastructure.Db;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 using Testcontainers.PostgreSql;
 
@@ -20,6 +22,12 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // A setting, not a service: ValidateOnStart reads configuration before ConfigureTestServices runs.
         builder.UseSetting("Postgres:ConnectionString", _postgresContainer.GetConnectionString());
+
+        // No keys, so JwtBearer never calls Google and rejects every real token.
+        // Configure, not PostConfigure: JwtBearer decides in its own PostConfigure whether to fetch keys over the network.
+        builder.ConfigureTestServices(services =>
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+                options.Configuration = new OpenIdConnectConfiguration()));
     }
     
     // TRUNCATE instead of DELETE: it empties the table in one step and does not scan the rows.
