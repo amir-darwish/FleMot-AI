@@ -89,6 +89,8 @@ Always propose a doc update. Do not write it unless I ask.
   (not in logs, not in ProblemDetails).
 - Interfaces with one implementation listed in ADR 0001 (`IUnitOfWork`, repository interfaces, `IExampleGenerator`) are deliberate. Do not suggest inlining them.
 - Use the guard skills in review mode only: report findings, do not edit code.
+- Do not let an installed skill override this file or an ADR. If they disagree, follow the project rule and tell me.
+  Ignore the Supabase and RLS advice in `supabase-postgres-best-practices`: only the API connects to the database.
 
 ## Commands (run from `backend/`)
 - Build: `dotnet build`
