@@ -5,6 +5,7 @@ using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Shared.Auth;
 using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -60,11 +61,11 @@ builder.Services.AddOptions<LanguageOptions>()
     .Bind(builder.Configuration.GetSection(LanguageOptions.SectionName))
     .ValidateDataAnnotations()
     .Validate(options =>
-            options.SupportedLearningLanguages.Contains(options.DefaultLearningLanguage, StringComparer.OrdinalIgnoreCase)
-            && options.SupportedTranslationLanguages.Contains(options.DefaultTranslationLanguage, StringComparer.OrdinalIgnoreCase),
+            options.SupportedLearningLanguages.Contains(options.DefaultLearningLanguage)
+            && options.SupportedTranslationLanguages.Contains(options.DefaultTranslationLanguage),
         "Each default language must be in its supported list.")
     .Validate(options =>
-            !string.Equals(options.DefaultLearningLanguage, options.DefaultTranslationLanguage, StringComparison.OrdinalIgnoreCase),
+            options.DefaultLearningLanguage != options.DefaultTranslationLanguage,
         "The default learning and translation languages must differ.")
     .ValidateOnStart();
 
