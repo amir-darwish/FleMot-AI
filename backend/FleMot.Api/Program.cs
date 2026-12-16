@@ -126,6 +126,11 @@ builder.Services.AddProblemDetails(options =>
         {
             context.ProblemDetails.Extensions.TryAdd("code", "unauthorized");
         }
+        // The type, not the status: MVC runs this callback before it sets the response status to 400.
+        else if (context.ProblemDetails is HttpValidationProblemDetails)
+        {
+            context.ProblemDetails.Extensions.TryAdd("code", "validation_failed");
+        }
     };
 });
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

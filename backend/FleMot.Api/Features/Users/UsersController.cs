@@ -17,4 +17,14 @@ public sealed class UsersController(UserService userService) : ControllerBase
         MeResponse response = await userService.GetOrCreateAsync(firebaseUid, cancellationToken);
         return Ok(response);
     }
+
+    [HttpPut("languages")]
+    public async Task<ActionResult<MeResponse>> UpdateLanguages(
+        UpdateLanguagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        string firebaseUid = User.GetFirebaseUid();
+        MeResponse response = await userService.UpdateLanguagesAsync(firebaseUid, request, cancellationToken);
+        return Ok(response);
+    }
 }
