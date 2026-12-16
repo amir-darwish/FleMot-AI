@@ -1,6 +1,6 @@
 # 0004. Users keyed by our own id, minimal data, two language concepts from config
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
@@ -54,8 +54,8 @@ The `Languages` config section holds four values:
 The options are validated when the API starts (`ValidateOnStart`).
 Each default must be in its list, and the two defaults must differ. A wrong config stops the API at startup, not at the first request.
 
-A tag from a client is compared with its list without regard to case. BCP 47 tags are case-insensitive, so `FR` and `fr` are the same language.
-The server stores the tag as it is written in the config, so one language always has one spelling in the database.
+A tag from a client must match its list exactly, including case. Our clients send tags from fixed lists, so `FR` is a client bug, and a 400 shows it early.
+The server stores the tag it accepted, so one language always has one spelling in the database.
 A tag that is not in its list gives 400 `unsupported_language`.
 A learning language equal to the translation language gives 400 `same_language`.
 This check is a pure rule with unit tests (ADR 0001, rule 5).

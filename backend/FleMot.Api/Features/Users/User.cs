@@ -19,4 +19,10 @@ public sealed class User
         TranslationLanguage = translationLanguage;
         CreatedAt = DateTime.UtcNow;
     }
+
+    public void ChangeLanguages(string learningLanguage, string translationLanguage)
+    {
+        LearningLanguage = learningLanguage;
+        TranslationLanguage = translationLanguage;
+    }
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace FleMot.Api.Shared.Errors;
 
@@ -17,18 +18,35 @@ public sealed class GlobalExceptionHandler(
         // Same value ASP.NET Core uses by default, set here so the log line and the response always match.
         string traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
 
-        logger.LogError(exception, "Unhandled exception. TraceId: {TraceId}", traceId);
+        int status = exception switch
+        {
+            UnsupportedLanguageException or SameLanguageException => StatusCodes.Status400BadRequest,
+            UserNotRegisteredException => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status500InternalServerError,
+        };
 
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        string code = exception is DomainException domainException ? domainException.Code : "internal_error";
+
+        if (status == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(exception, "Unhandled exception. TraceId: {TraceId}", traceId);
+        }
+        else
+        {
+            // No stack trace: the client made a mistake, our code has no bug.
+            logger.LogWarning("Domain error {Code}. TraceId: {TraceId}", code, traceId);
+        }
+
+        httpContext.Response.StatusCode = status;
 
         // No exception text here: it can contain library details, SQL or connection info (ADR 0003).
         ProblemDetails problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "An unexpected error occurred.",
+            Status = status,
+            Title = ReasonPhrases.GetReasonPhrase(status),
             Extensions =
             {
-                ["code"] = "internal_error",
+                ["code"] = code,
                 ["traceId"] = traceId,
             },
         };

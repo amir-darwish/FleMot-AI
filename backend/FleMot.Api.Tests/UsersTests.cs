@@ -1,14 +1,27 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using FleMot.Api.Infrastructure.Db;
 
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FleMot.Api.Tests;
 
-public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFactory>, IAsyncLifetime
+// The real config has one language per list, so no language change and no same-language request would be possible.
+public class MoreLanguagesApiFactory : FleMotApiFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Languages:SupportedLearningLanguages:1", "en");
+        builder.UseSetting("Languages:SupportedTranslationLanguages:1", "ar");
+    }
+}
+
+public class UsersTests(MoreLanguagesApiFactory factory) : IClassFixture<MoreLanguagesApiFactory>, IAsyncLifetime
 {
     // xUnit creates a new instance of this class for each test, so every test starts from an empty table.
     public Task InitializeAsync() => factory.ResetDatabaseAsync();
@@ -53,6 +66,100 @@ public class UsersTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         // Assert
         Assert.Equal(firstId, secondId);
         Assert.Equal(1, await CountUsersAsync());
+    }
+
+    [Fact]
+    public async Task PutLanguages_ValidLanguages_ReturnsUpdatedUser()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+        string id = await GetMeIdAsync(client);
+
+        // Act
+        HttpResponseMessage response = await PutLanguagesAsync(client, "fr", "ar");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument putJson = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(id, putJson.RootElement.GetProperty("id").GetString());
+        Assert.Equal("fr", putJson.RootElement.GetProperty("learningLanguage").GetString());
+        Assert.Equal("ar", putJson.RootElement.GetProperty("translationLanguage").GetString());
+
+        // A second request reads the database, so a missing save cannot pass.
+        using JsonDocument getJson = JsonDocument.Parse(await client.GetStringAsync("/api/v1/me"));
+        Assert.Equal("ar", getJson.RootElement.GetProperty("translationLanguage").GetString());
+    }
+
+    [Fact]
+    public async Task PutLanguages_UnsupportedLanguage_ReturnsBadRequest()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+        await GetMeIdAsync(client);
+
+        // Act
+        HttpResponseMessage response = await PutLanguagesAsync(client, "de", "en");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "unsupported_language");
+    }
+
+    [Fact]
+    public async Task PutLanguages_SameLanguage_ReturnsBadRequest()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+        await GetMeIdAsync(client);
+
+        // Act
+        HttpResponseMessage response = await PutLanguagesAsync(client, "en", "en");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "same_language");
+    }
+
+    [Fact]
+    public async Task PutLanguages_UserNotRegistered_ReturnsForbidden()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+
+        // Act
+        HttpResponseMessage response = await PutLanguagesAsync(client, "fr", "ar");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
+        Assert.Equal(0, await CountUsersAsync());
+    }
+
+    [Fact]
+    public async Task PutLanguages_MissingField_ReturnsValidationFailed()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+        await GetMeIdAsync(client);
+
+        // Act
+        HttpResponseMessage response =
+            await client.PutAsJsonAsync("/api/v1/me/languages", new { learningLanguage = "fr" });
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(json.RootElement.TryGetProperty("errors", out _));
+    }
+
+    private static Task<HttpResponseMessage> PutLanguagesAsync(HttpClient client, string learning, string translation) =>
+        client.PutAsJsonAsync("/api/v1/me/languages",
+            new { learningLanguage = learning, translationLanguage = translation });
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrEmpty(json.RootElement.GetProperty("traceId").GetString()));
     }
 
     private static async Task<string> GetMeIdAsync(HttpClient client)

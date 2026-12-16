@@ -1,3 +1,4 @@
+using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
 
 using Microsoft.Extensions.Options;
@@ -13,6 +14,24 @@ public sealed class UserService(
     public async Task<MeResponse> GetOrCreateAsync(string firebaseUid, CancellationToken cancellationToken)
     {
         User user = await GetOrCreateUserAsync(firebaseUid, cancellationToken);
+        return ToResponse(user);
+    }
+
+    public async Task<MeResponse> UpdateLanguagesAsync(
+        string firebaseUid,
+        UpdateLanguagesRequest request,
+        CancellationToken cancellationToken)
+    {
+        User? user = await userRepository.FindByFirebaseUidAsync(firebaseUid, cancellationToken);
+        if (user is null)
+        {
+            throw new UserNotRegisteredException();
+        }
+
+        LanguageRules.Validate(request.LearningLanguage, request.TranslationLanguage, languageOptions.Value);
+
+        user.ChangeLanguages(request.LearningLanguage, request.TranslationLanguage);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
         return ToResponse(user);
     }
 
