@@ -1,6 +1,6 @@
 # 0001. One project with feature folders and repositories
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context

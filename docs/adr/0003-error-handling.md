@@ -1,6 +1,6 @@
 # 0003. Domain exceptions, one global handler, ProblemDetails for every error
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 
 ## Context

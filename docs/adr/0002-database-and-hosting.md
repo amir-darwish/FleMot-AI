@@ -1,6 +1,6 @@
 # 0002. PostgreSQL with EF Core on a small VPS with Docker Compose
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 
 ## Context

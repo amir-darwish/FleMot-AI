@@ -1,6 +1,6 @@
 # 0004. Users keyed by our own id, minimal data, two language concepts from config
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
