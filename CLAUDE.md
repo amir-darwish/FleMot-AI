@@ -66,6 +66,8 @@ with translations, and the user saves words to a personal list (standard: 10 wor
 - Async all the way: no `.Result` or `.Wait()`.
 - Nullable is enabled: treat nullable warnings as bugs.
 - Comments in English, only to explain WHY, never WHAT.
+- Tests cover the main features only: endpoints (success path and each error code) and business rules.
+  Small fixes, startup checks and config need no new test. Existing tests must stay green.
 
 ## Keeping the docs up to date
 Always propose a doc update. Do not write it unless I ask.
