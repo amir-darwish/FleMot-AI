@@ -114,7 +114,8 @@ Example: `GET /api/v1/featured-words?lang=fr&to=en`
           "text": "La maison est grande.",
           "textLanguage": "fr",
           "translation": "The house is big.",
-          "translationLanguage": "en"
+          "translationLanguage": "en",
+          "sense": "house"
         }
       ]
     }
@@ -191,6 +192,7 @@ Example: `GET /api/v1/search?word=maison&lang=fr&to=en`
 {
   "wordEntryId": "9c1d4e2a-7b3f-4a8e-8d6c-1f2e3a4b5c6d",
   "word": "maison",
+  "correctedFrom": null,
   "learningLanguage": "fr",
   "translationLanguage": "en",
   "examples": [
@@ -198,18 +200,23 @@ Example: `GET /api/v1/search?word=maison&lang=fr&to=en`
       "text": "La maison est grande.",
       "textLanguage": "fr",
       "translation": "The house is big.",
-      "translationLanguage": "en"
+      "translationLanguage": "en",
+      "sense": "house"
     },
     {
       "text": "Je rentre à la maison.",
       "textLanguage": "fr",
       "translation": "I am going home.",
-      "translationLanguage": "en"
+      "translationLanguage": "en",
+      "sense": "home"
     }
   ]
 }
 ```
 `word` is the normalized form: trimmed, lowercase and in Unicode NFC.
+`correctedFrom` is the text the user typed when the server corrected a spelling mistake, and `null` otherwise. Clients show the correction.
+In that case `word` is the corrected word.
+`sense` names the meaning used, in the translation language, in 1 to 3 words. It helps with words that have several meanings.
 The number of examples depends on the user's plan. `wordEntryId` is the id a client sends to save the word.
 
 Errors: 400 `validation_failed`, 400 `unsupported_language`, 400 `same_language`, 400 `invalid_word`, 401,
@@ -238,7 +245,8 @@ Request:
       "text": "La maison est grande.",
       "textLanguage": "fr",
       "translation": "The house is big.",
-      "translationLanguage": "en"
+      "translationLanguage": "en",
+      "sense": "house"
     }
   ]
 }
@@ -270,7 +278,8 @@ Query parameters:
           "text": "La maison est grande.",
           "textLanguage": "fr",
           "translation": "The house is big.",
-          "translationLanguage": "en"
+          "translationLanguage": "en",
+          "sense": "house"
         }
       ]
     }

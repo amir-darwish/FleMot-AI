@@ -76,7 +76,8 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 | 0002 Database & hosting | VPS + Compose + Caddy + PostgreSQL/EF Core, backups. Rejected: SQLite, staying on MongoDB, PaaS | Sprint 3 |
 | 0003 Error handling | Domain exceptions → one global handler → ProblemDetails with a `traceId` (same format for every client) | Sprint 3 |
 | 0004 Users & languages | Own Guid + firebase_uid, minimal data, learning vs. translation language, ISO codes, enabled-languages config | Sprint 5 |
-| 0005 Gemini client & cost control | SDK vs. HttpClient, structured JSON output, key in a header (supersedes #10), timeouts, the shared word cache, graduated abuse protection. Rejected: Redis, automatic bans | Sprint 6 |
+| 0005 Gemini client & word cache | `gemini-3.8-flash` through a typed `HttpClient`, structured JSON output, key in a header (supersedes #10), timeouts, the shared word cache, automatic spelling correction. Rejected: Flash-Lite, the free tier, the Interactions API | Sprint 6A |
+| Abuse protection | Rate limit, daily limit, cooldown, invalid-word cache. Rejected: Redis, automatic bans. A new ADR or an update of 0005 | Sprint 6B |
 
 ## Sprints (issues are planned only for the next sprint, 3–6 each)
 
@@ -140,45 +141,45 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 - Tests: the language rules (unit); 401, 200 and 400 (integration).
 - After the first migration, `docker compose up` still answers `Healthy`. Testcontainers does not test the migration that runs when the container starts.
 
-**Sprint 6 – Search (the largest sprint: split it in two if an issue would take more than 1–2 days)**
+**Sprint 6 – Search, split in two**
+- 6A makes search work: ADR 0005, the `/me` race, normalization and the pre-filter, the Gemini generator, the search endpoint with the cache (issues #76 to #80).
+- 6B adds the limits and the protection. Search is not opened to outside users before 6B is done.
 - First step: read the old search code at the tag, and compare it with this plan. Each gap becomes a "Done when" line.
   Files: `Services/GeminiService.cs`, `Services/WordSearchService.cs`, `Controllers/WordsController.cs`, `Models/Gemini/`,
   and the tests `GeminiServiceTests`, `WordSearchLogicTests`, `WordControllerTests`.
   Read a file with `git show legacy-mongo-api:backend/FleMot.Api/Services/GeminiService.cs`.
 - Kept from the old code:
-  - ADR 0005 decides how the structured output marks an invalid word: a field, not a text search for "error".
+  - The structured output marks an invalid word with a field (`isValidWord`), not a text search for "error" (ADR 0005).
   - The prompt uses the language name ("English"), mapped from the ISO code.
-  - The model name (`gemini-2.5-flash-lite` today) lives in the Gemini options, not in code.
+  - The model name (`gemini-3.8-flash` with low thinking today) lives in the Gemini options, not in code.
   - A pure rule checks the generated examples: count and non-empty fields. A bad answer gives 503, not 400.
 - Moved here from Sprint 5: the race on the first `GET /api/v1/me` (a unique violation becomes a re-read),
   the `rate_limited` code, and the choice between `TRUNCATE` and Respawn.
-- ADR 0005 also decides the cache key. Read the hit and miss logs first. The two options:
-  - one entry per language pair, `UNIQUE(word, learning_lang, translation_lang)`, as planned below.
-    Simple, but each translation language needs its own Gemini call and its own cache.
-  - shared sentences per `(word, learning_lang)`, with translations added on demand by a short "translate only" call.
-    No wasted translations and the same sentences for everyone, but two kinds of prompts and concurrent updates of one row.
-  Generating every supported language in one call was rejected for now: slower first answers, more broken output,
+- ADR 0005 chose one cache entry per language pair, `UNIQUE(word, learning_lang, translation_lang)`.
+  Shared sentences with translations added on demand were rejected for now: there is one translation language today.
+  Generating every supported language in one call was rejected too: slower first answers, more broken output,
   and wasted translations when most words are wanted in one language only. The API contract is the same for every option.
-- ADR 0005, then:
+- 6A, after ADR 0005:
   - The Gemini settings with the options pattern (moved here from Sprint 3).
   - `IExampleGenerator` in `Features/Search`, implemented in `Infrastructure/Gemini`.
   - The API key goes in a header. Structured JSON output. A timeout.
   - The prompt is built from the learning and translation languages, with a `prompt_version`.
   - Tokens (`usageMetadata`) are logged.
-- **Shared word cache:**
-  - A `word_entries` table: normalized word (trim, lowercase, Unicode NFC), learning language, translation language, examples (`jsonb`), `prompt_version`, created_at, with `UNIQUE(word, learning_lang, translation_lang)`.
+  - A spelling mistake is corrected in the same call (`correctedWord`). The response shows it in `correctedFrom`.
+- **Shared word cache (6A):**
+  - A `word_entries` table: id (Guid v7), normalized word (trim, lowercase, Unicode NFC, typographic apostrophe mapped to a plain one), learning language, translation language, examples (`jsonb`), `model`, `prompt_version`, created_at, with `UNIQUE(word, learning_lang, translation_lang)`.
   - The cache is read first; Gemini is called only on a miss. Hits and misses are logged.
   - Always generate 4 examples. Premium sees 4, standard sees the first 2 (counts from `PlanLimits`).
-  - Invalid words are cached with an expiry.
   - A concurrent first insert is handled by the unique constraint: on a conflict, re-read the entry.
-- **Graduated abuse protection:**
+- **Cache of bad input (6B):** invalid words are cached with an expiry, and each correction is stored as a mapping per learning language.
+- **Graduated abuse protection (6B, except the pre-filter in 6A):**
   1. A free pre-filter runs before Gemini: max length, letters of the learning language only. It returns 400 with no Gemini call.
   2. A short rate limit against bots (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 `rate_limited`.
      A daily search limit per plan (`PlanLimits`) returns 429 `daily_search_limit_reached`. It is a business limit that leads to premium:
      it counts each distinct word searched per day, cache hits included (`docs/api-v1.md`).
   3. A temporary cooldown after many invalid words in a sliding window. The thresholds live in config.
   4. Repeat offenders are logged. A permanent ban is a manual decision only.
-- `GET /api/v1/featured-words`: a public list of words from the `FeaturedWords` config, read from the cache only, for visitors who have not signed in.
+- `GET /api/v1/featured-words` (6B): a public list of words from the `FeaturedWords` config, read from the cache only, for visitors who have not signed in.
   It falls back to the default translation language when the requested one has no cached word, and it is rate-limited per IP.
 - Every 429 sets `Retry-After`. The rate limiter does not do it by itself (it needs `OnRejected`), and neither does the global handler.
 - Errors: an invalid word gives 400 and a Gemini outage or timeout gives 503, through domain exceptions and the global handler.
