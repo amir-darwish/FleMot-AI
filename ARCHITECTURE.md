@@ -33,13 +33,24 @@ Each feature folder holds its controller, service, repository interface, rules, 
 Why: ADR 0001.
 
 ## Request flow: searching a word
-1. `SearchController` receives the word and reads the current user from the token.
-2. `SearchService` runs the pre-filter. Bad input returns 400 with no Gemini call.
-3. The service normalizes the word and looks up `word_entries` for (word, learning language, translation language).
-4. On a hit, it returns the entry. On a miss, the rate limit is checked, `IExampleGenerator` calls Gemini,
-   and the new entry is saved.
-5. The service cuts the examples to the count allowed by the user's plan.
-6. Any domain exception goes to the global handler and becomes ProblemDetails with a `traceId`.
+1. The short rate limit runs before the controller (Sprint 6B).
+2. `SearchController` receives the word and reads the current user from the token.
+3. `SearchService` runs the pre-filter. Bad input returns 400 with no Gemini call.
+4. The service normalizes the word and checks the daily search limit (Sprint 6B).
+   A word already counted today passes. A new word over the limit gets 429, before any Gemini call.
+   The limit counts cache hits too.
+5. The service looks up `word_entries` for (word, learning language, translation language).
+   On a hit, it uses the entry. On a miss, `IExampleGenerator` calls Gemini once.
+   - A valid word: the new entry is saved under it.
+   - A spelling mistake with a correction: the corrected word goes through the same normalization and pre-filter,
+     the entry is saved under it, and the response sets `correctedFrom`.
+   - No valid word and no correction: 400 `invalid_word`, and nothing is saved.
+   - Two first searches of one word: the second insert breaks the unique constraint, and the service re-reads the entry.
+6. The service cuts the examples to the count allowed by the user's plan.
+7. Any domain exception goes to the global handler and becomes ProblemDetails with a `traceId`.
+   A Gemini outage, a timeout or a bad answer gives 503.
+
+Why: ADR 0005.
 
 ## Invariants
 - A user row is created only by `GET /api/v1/me`.
