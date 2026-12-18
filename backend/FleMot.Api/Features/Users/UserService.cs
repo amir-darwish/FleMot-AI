@@ -46,8 +46,18 @@ public sealed class UserService(
         user = new User(firebaseUid, languages.DefaultLearningLanguage, languages.DefaultTranslationLanguage);
         
         userRepository.Add(user);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return user;
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return user;
+        }
+        catch (UserAlreadyExistsException)
+        {
+            // Another first request created the user after our read, so its row is the real one.
+            return await userRepository.FindByFirebaseUidAsync(firebaseUid, cancellationToken)
+                ?? throw new InvalidOperationException("The user exists according to the unique index but was not found.");
+        }
     }
 
     private MeResponse ToResponse(User user)
