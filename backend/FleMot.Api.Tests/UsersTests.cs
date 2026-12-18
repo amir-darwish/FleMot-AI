@@ -6,6 +6,7 @@ using FleMot.Api.Infrastructure.Db;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FleMot.Api.Tests;
@@ -65,6 +66,31 @@ public class UsersTests(MoreLanguagesApiFactory factory) : IClassFixture<MoreLan
 
         // Assert
         Assert.Equal(firstId, secondId);
+        Assert.Equal(1, await CountUsersAsync());
+    }
+
+    [Fact]
+    public async Task GetMe_ConcurrentFirstCalls_ReturnSameUser()
+    {
+        // Arrange
+        HttpClient client = factory.CreateSignedInClient();
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        // Without the lock the calls rarely overlap, and the test would pass without the fix.
+        // SHARE mode lets both calls read "no user" but makes both inserts wait.
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync();
+        await dbContext.Database.ExecuteSqlRawAsync("LOCK TABLE users IN SHARE MODE");
+
+        // Act
+        Task<string> first = GetMeIdAsync(client);
+        Task<string> second = GetMeIdAsync(client);
+        await WaitForBlockedInsertsAsync(dbContext, 2);
+        await transaction.CommitAsync();
+        string[] ids = await Task.WhenAll(first, second);
+
+        // Assert
+        Assert.Equal(ids[0], ids[1]);
         Assert.Equal(1, await CountUsersAsync());
     }
 
@@ -168,6 +194,23 @@ public class UsersTests(MoreLanguagesApiFactory factory) : IClassFixture<MoreLan
         response.EnsureSuccessStatusCode();
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.GetProperty("id").GetString()!;
+    }
+
+    private static async Task WaitForBlockedInsertsAsync(AppDbContext dbContext, int expected)
+    {
+        using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        // EF Core maps a scalar SQL result from a column named "Value".
+        while (await dbContext.Database
+                   .SqlQueryRaw<int>(
+                       """
+                       SELECT count(*)::int AS "Value" FROM pg_locks
+                       WHERE NOT granted AND relation = 'users'::regclass
+                       """)
+                   .SingleAsync(timeout.Token) < expected)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
     }
 
     private async Task<int> CountUsersAsync()
