@@ -94,6 +94,7 @@ builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptio
 
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IWordEntryRepository, WordEntryRepository>();
 builder.Services.AddScoped<UserService>();
 
 builder.Services.AddHttpClient<IExampleGenerator, GeminiExampleGenerator>((IServiceProvider sp, HttpClient client) =>

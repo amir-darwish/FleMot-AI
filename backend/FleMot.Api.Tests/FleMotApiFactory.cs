@@ -32,12 +32,12 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 options.Configuration = new OpenIdConnectConfiguration()));
     }
     
-    // TRUNCATE instead of DELETE: it empties the table in one step and does not scan the rows.
+    // TRUNCATE instead of DELETE: it empties the tables in one step and does not scan the rows.
     public async Task ResetDatabaseAsync()
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users");
+        await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users, word_entries");
     }
 
     // TestAuthHandler signs every request in with the same uid, so two calls are the same user.
