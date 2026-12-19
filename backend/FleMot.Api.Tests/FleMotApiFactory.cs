@@ -22,6 +22,8 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // A setting, not a service: ValidateOnStart reads configuration before ConfigureTestServices runs.
         builder.UseSetting("Postgres:ConnectionString", _postgresContainer.GetConnectionString());
+        // A fake key, so a test can never spend money with the real key from user-secrets.
+        builder.UseSetting("Gemini:ApiKey", "unused");
 
         // No keys, so JwtBearer never calls Google and rejects every real token.
         // Configure, not PostConfigure: JwtBearer decides in its own PostConfigure whether to fetch keys over the network.

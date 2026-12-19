@@ -22,6 +22,7 @@ public sealed class GlobalExceptionHandler(
         {
             UnsupportedLanguageException or SameLanguageException => StatusCodes.Status400BadRequest,
             UserNotRegisteredException => StatusCodes.Status403Forbidden,
+            ServiceUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
         };
 
@@ -33,7 +34,7 @@ public sealed class GlobalExceptionHandler(
         }
         else
         {
-            // No stack trace: the client made a mistake, our code has no bug.
+            // No stack trace: these errors are expected, our code has no bug.
             logger.LogWarning("Domain error {Code}. TraceId: {TraceId}", code, traceId);
         }
 
