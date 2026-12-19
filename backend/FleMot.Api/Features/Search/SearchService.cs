@@ -1,0 +1,140 @@
+using FleMot.Api.Features.Users;
+using FleMot.Api.Shared.Errors;
+using FleMot.Api.Shared.Persistence;
+
+using Microsoft.Extensions.Options;
+
+namespace FleMot.Api.Features.Search;
+
+public sealed class SearchService(
+    IUserRepository userRepository,
+    IWordEntryRepository wordEntryRepository,
+    IUnitOfWork unitOfWork,
+    IExampleGenerator exampleGenerator,
+    IOptions<LanguageOptions> languageOptions,
+    IOptions<PlanLimitsOptions> planLimitsOptions,
+    ILogger<SearchService> logger)
+{
+    public async Task<SearchResponse> SearchAsync(
+        string firebaseUid,
+        string typedWord,
+        string? requestedLearningLanguage,
+        string? requestedTranslationLanguage,
+        CancellationToken cancellationToken)
+    {
+        User user = await userRepository.FindByFirebaseUidAsync(firebaseUid, cancellationToken)
+            ?? throw new UserNotRegisteredException();
+
+        string learningLanguage = requestedLearningLanguage ?? user.LearningLanguage;
+        string translationLanguage = requestedTranslationLanguage ?? user.TranslationLanguage;
+        LanguageRules.Validate(learningLanguage, translationLanguage, languageOptions.Value);
+
+        string word = SearchWordRules.Normalize(typedWord);
+        if (!SearchWordRules.IsAllowed(word))
+        {
+            throw new InvalidWordException();
+        }
+
+        WordEntry entry = await FindOrGenerateAsync(word, learningLanguage, translationLanguage, cancellationToken);
+
+        // Different words mean the generator corrected a spelling mistake. A correction is never hidden (ADR 0005).
+        string? correctedFrom = entry.Word == word ? null : typedWord;
+        int exampleCount = planLimitsOptions.Value.For(user.Plan).ExamplesPerWord;
+        return ToResponse(entry, correctedFrom, exampleCount);
+    }
+
+    private async Task<WordEntry> FindOrGenerateAsync(
+        string word,
+        string learningLanguage,
+        string translationLanguage,
+        CancellationToken cancellationToken)
+    {
+        WordEntry? cachedEntry = await wordEntryRepository.FindAsync(
+            word, learningLanguage, translationLanguage, cancellationToken);
+        if (cachedEntry is not null)
+        {
+            logger.LogInformation("Word cache hit. Entry: {WordEntryId}", cachedEntry.Id);
+            return cachedEntry;
+        }
+
+        logger.LogInformation(
+            "Word cache miss. Languages: {LearningLanguage} to {TranslationLanguage}",
+            learningLanguage,
+            translationLanguage);
+        GeneratedWord generatedWord = await exampleGenerator.GenerateAsync(
+            word, learningLanguage, translationLanguage, cancellationToken);
+
+        string wordToSave = ChooseWordToSave(word, generatedWord);
+        if (wordToSave != word)
+        {
+            // The corrected word is often cached already, and an expected case must not go through an exception.
+            WordEntry? correctedEntry = await wordEntryRepository.FindAsync(
+                wordToSave, learningLanguage, translationLanguage, cancellationToken);
+            if (correctedEntry is not null)
+            {
+                return correctedEntry;
+            }
+        }
+
+        WordEntry newEntry = new WordEntry(
+            wordToSave,
+            learningLanguage,
+            translationLanguage,
+            generatedWord.Examples,
+            exampleGenerator.Model,
+            exampleGenerator.PromptVersion);
+        return await SaveOrReadExistingAsync(newEntry, cancellationToken);
+    }
+
+    // Returns the word the examples are for, or throws InvalidWordException when there is none.
+    private static string ChooseWordToSave(string word, GeneratedWord generatedWord)
+    {
+        if (generatedWord.IsValidWord)
+        {
+            return word;
+        }
+
+        if (generatedWord.CorrectedWord is null)
+        {
+            throw new InvalidWordException();
+        }
+
+        string correctedWord = SearchWordRules.Normalize(generatedWord.CorrectedWord);
+        return SearchWordRules.IsAllowed(correctedWord) ? correctedWord : throw new InvalidWordException();
+    }
+
+    private async Task<WordEntry> SaveOrReadExistingAsync(WordEntry newEntry, CancellationToken cancellationToken)
+    {
+        wordEntryRepository.Add(newEntry);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return newEntry;
+        }
+        catch (WordEntryAlreadyExistsException)
+        {
+            // Another search saved the word while we waited for the generator, so its row is the real one.
+            return await wordEntryRepository.FindAsync(
+                    newEntry.Word, newEntry.LearningLanguage, newEntry.TranslationLanguage, cancellationToken)
+                ?? throw new InvalidOperationException("The entry exists according to the unique index but was not found.");
+        }
+    }
+
+    private static SearchResponse ToResponse(WordEntry entry, string? correctedFrom, int exampleCount) =>
+        new SearchResponse(
+            entry.Id,
+            entry.Word,
+            correctedFrom,
+            entry.LearningLanguage,
+            entry.TranslationLanguage,
+            entry.Examples
+                .Take(exampleCount)
+                .Select(example => new ExampleResponse(
+                    example.Text,
+                    entry.LearningLanguage,
+                    example.Translation,
+                    entry.TranslationLanguage,
+                    example.Sense))
+                .ToList());
+}

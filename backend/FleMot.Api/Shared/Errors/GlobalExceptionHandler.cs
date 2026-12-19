@@ -20,7 +20,7 @@ public sealed class GlobalExceptionHandler(
 
         int status = exception switch
         {
-            UnsupportedLanguageException or SameLanguageException => StatusCodes.Status400BadRequest,
+            UnsupportedLanguageException or SameLanguageException or InvalidWordException => StatusCodes.Status400BadRequest,
             UserNotRegisteredException => StatusCodes.Status403Forbidden,
             ServiceUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
