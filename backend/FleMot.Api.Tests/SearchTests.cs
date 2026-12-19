@@ -1,0 +1,285 @@
+using System.Net;
+using System.Text.Json;
+
+using FleMot.Api.Features.Search;
+using FleMot.Api.Infrastructure.Db;
+using FleMot.Api.Shared.Errors;
+
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FleMot.Api.Tests;
+
+public class SearchApiFactory : MoreLanguagesApiFactory
+{
+    public FakeExampleGenerator Generator { get; } = new FakeExampleGenerator();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services => services.AddSingleton<IExampleGenerator>(Generator));
+    }
+}
+
+public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFactory>, IAsyncLifetime
+{
+    public Task InitializeAsync()
+    {
+        factory.Generator.Reset();
+        return factory.ResetDatabaseAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public async Task Search_Miss_GeneratesAndSavesTheEntry()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "maison");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        JsonElement root = json.RootElement;
+        Assert.Equal("maison", root.GetProperty("word").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("correctedFrom").ValueKind);
+        Assert.Equal("fr", root.GetProperty("learningLanguage").GetString());
+        Assert.Equal("en", root.GetProperty("translationLanguage").GetString());
+
+        // The standard plan sees 2 examples, but all 4 are saved.
+        JsonElement examples = root.GetProperty("examples");
+        Assert.Equal(2, examples.GetArrayLength());
+        Assert.Equal("Text 1", examples[0].GetProperty("text").GetString());
+        Assert.Equal("fr", examples[0].GetProperty("textLanguage").GetString());
+        Assert.Equal("Translation 1", examples[0].GetProperty("translation").GetString());
+        Assert.Equal("en", examples[0].GetProperty("translationLanguage").GetString());
+        Assert.Equal("Sense 1", examples[0].GetProperty("sense").GetString());
+
+        WordEntry entry = Assert.Single(await ReadEntriesAsync());
+        Assert.Equal(entry.Id, root.GetProperty("wordEntryId").GetGuid());
+        Assert.Equal(4, entry.Examples.Count);
+        Assert.Equal("fake-model", entry.Model);
+        Assert.Equal(7, entry.PromptVersion);
+    }
+
+    [Fact]
+    public async Task Search_Hit_ReturnsTheSameEntryWithoutGenerating()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        Guid firstId = await SearchIdAsync(client, "maison");
+
+        // Act
+        Guid secondId = await SearchIdAsync(client, " MAISON ");
+
+        // Assert
+        Assert.Equal(firstId, secondId);
+        Assert.Equal(1, factory.Generator.CallCount);
+    }
+
+    [Fact]
+    public async Task Search_SpellingMistake_SavesTheCorrectedWord()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("École"));
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "Ecole");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("école", json.RootElement.GetProperty("word").GetString());
+        Assert.Equal("Ecole", json.RootElement.GetProperty("correctedFrom").GetString());
+        Assert.Equal("école", Assert.Single(await ReadEntriesAsync()).Word);
+    }
+
+    [Fact]
+    public async Task Search_CorrectedWordAlreadyCached_ReturnsTheCachedEntry()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        Guid cachedId = await SearchIdAsync(client, "école");
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("école"));
+
+        // Act
+        Guid correctedId = await SearchIdAsync(client, "ecole");
+
+        // Assert
+        Assert.Equal(cachedId, correctedId);
+        Assert.Single(await ReadEntriesAsync());
+    }
+
+    [Fact]
+    public async Task Search_ConcurrentFirstSearches_ReturnTheSameEntry()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // No answer until both requests ask for one, so both have missed the cache for sure.
+        TaskCompletionSource bothMissed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        factory.Generator.Answer = async () =>
+        {
+            if (factory.Generator.CallCount == 2)
+            {
+                bothMissed.TrySetResult();
+            }
+
+            await bothMissed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            return FakeExampleGenerator.ValidWord();
+        };
+
+        // Act
+        Guid[] ids = await Task.WhenAll(SearchIdAsync(client, "maison"), SearchIdAsync(client, "maison"));
+
+        // Assert
+        Assert.Equal(ids[0], ids[1]);
+        Assert.Single(await ReadEntriesAsync());
+    }
+
+    [Fact]
+    public async Task Search_MissingWord_ReturnsValidationFailed()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync("/api/v1/search");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
+    [Theory]
+    [InlineData("de", "en", "unsupported_language")]
+    [InlineData("en", "en", "same_language")]
+    public async Task Search_BadLanguages_ReturnsBadRequest(string lang, string to, string code)
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync($"/api/v1/search?word=maison&lang={lang}&to={to}");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, code);
+    }
+
+    [Fact]
+    public async Task Search_TextRefusedByPreFilter_ReturnsInvalidWordWithoutGenerating()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "m@ison");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_word");
+        Assert.Equal(0, factory.Generator.CallCount);
+    }
+
+    [Fact]
+    public async Task Search_NotAWord_ReturnsInvalidWordAndSavesNothing()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.NotAWord());
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "xqzt");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_word");
+        Assert.Empty(await ReadEntriesAsync());
+    }
+
+    [Fact]
+    public async Task Search_CorrectionRefusedByPreFilter_ReturnsInvalidWordAndSavesNothing()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("<b>maison</b>"));
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "maisn");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_word");
+        Assert.Empty(await ReadEntriesAsync());
+    }
+
+    [Fact]
+    public async Task Search_NoToken_ReturnsUnauthorized()
+    {
+        // Act
+        HttpResponseMessage response = await SearchAsync(factory.CreateClient(), "maison");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized, "unauthorized");
+    }
+
+    [Fact]
+    public async Task Search_UserNotRegistered_ReturnsForbidden()
+    {
+        // Act
+        HttpResponseMessage response = await SearchAsync(factory.CreateSignedInClient(), "maison");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
+    }
+
+    [Fact]
+    public async Task Search_GeneratorDown_ReturnsServiceUnavailableAndSavesNothing()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => throw new ServiceUnavailableException();
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "maison");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.ServiceUnavailable, "service_unavailable");
+        Assert.Empty(await ReadEntriesAsync());
+    }
+
+    private async Task<HttpClient> CreateRegisteredClientAsync()
+    {
+        HttpClient client = factory.CreateSignedInClient();
+        HttpResponseMessage response = await client.GetAsync("/api/v1/me");
+        response.EnsureSuccessStatusCode();
+        return client;
+    }
+
+    private static Task<HttpResponseMessage> SearchAsync(HttpClient client, string word) =>
+        client.GetAsync($"/api/v1/search?word={Uri.EscapeDataString(word)}");
+
+    private static async Task<Guid> SearchIdAsync(HttpClient client, string word)
+    {
+        HttpResponseMessage response = await SearchAsync(client, word);
+        response.EnsureSuccessStatusCode();
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("wordEntryId").GetGuid();
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
+    }
+
+    private async Task<List<WordEntry>> ReadEntriesAsync()
+    {
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await dbContext.WordEntries.AsNoTracking().ToListAsync();
+    }
+}

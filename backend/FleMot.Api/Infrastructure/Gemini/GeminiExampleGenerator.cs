@@ -20,6 +20,10 @@ public sealed class GeminiExampleGenerator(
         RespectRequiredConstructorParameters = true,
     };
 
+    public string Model => options.Value.Model;
+
+    public int PromptVersion => GeminiPrompt.Version;
+
     public async Task<GeneratedWord> GenerateAsync(
         string word,
         string learningLanguage,
