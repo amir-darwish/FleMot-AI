@@ -1,7 +1,9 @@
 using System.Diagnostics;
 
+using FleMot.Api.Features.Search;
 using FleMot.Api.Features.Users;
 using FleMot.Api.Infrastructure.Db;
+using FleMot.Api.Infrastructure.Gemini;
 using FleMot.Api.Shared.Auth;
 using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
@@ -79,6 +81,11 @@ builder.Services.AddOptions<PlanLimitsOptions>()
         "Every plan needs ExamplesPerWord > 0, and each other limit must be empty or > 0.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<GeminiOptions>()
+    .Bind(builder.Configuration.GetSection(GeminiOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptionsBuilder options) =>
 {
     PostgresOptions postgresOptions = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
@@ -88,6 +95,16 @@ builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptio
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<UserService>();
+
+builder.Services.AddHttpClient<IExampleGenerator, GeminiExampleGenerator>((IServiceProvider sp, HttpClient client) =>
+{
+    GeminiOptions geminiOptions = sp.GetRequiredService<IOptions<GeminiOptions>>().Value;
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
+    client.Timeout = TimeSpan.FromSeconds(geminiOptions.TimeoutSeconds);
+
+    // A header, not the URL: URLs end up in logs (ADR 0005).
+    client.DefaultRequestHeaders.Add("x-goog-api-key", geminiOptions.ApiKey);
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
