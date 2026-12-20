@@ -35,19 +35,21 @@ Why: ADR 0001.
 ## Request flow: searching a word
 1. The short rate limit runs before the controller (Sprint 6B).
 2. `SearchController` receives the word and reads the current user from the token.
-3. `SearchService` runs the pre-filter. Bad input returns 400 with no Gemini call.
-4. The service normalizes the word and checks the daily search limit (Sprint 6B).
+3. `SearchService` normalizes the word and runs the pre-filter. Bad input returns 400 with no Gemini call.
+4. The service looks for a stored correction or a stored invalid word (Sprint 6B).
+   A stored invalid word returns 400. A stored correction replaces the typed word, and `correctedFrom` is still set.
+5. The service checks the daily search limit on the resulting word (Sprint 6B).
    A word already counted today passes. A new word over the limit gets 429, before any Gemini call.
    The limit counts cache hits too.
-5. The service looks up `word_entries` for (word, learning language, translation language).
+6. The service looks up `word_entries` for (word, learning language, translation language).
    On a hit, it uses the entry. On a miss, `IExampleGenerator` calls Gemini once.
    - A valid word: the new entry is saved under it.
    - A spelling mistake with a correction: the corrected word goes through the same normalization and pre-filter,
      the entry is saved under it, and the response sets `correctedFrom`.
-   - No valid word and no correction: 400 `invalid_word`, and nothing is saved.
+   - No valid word and no correction: 400 `invalid_word`. The word is stored as invalid, with an expiry (Sprint 6B).
    - Two first searches of one word: the second insert breaks the unique constraint, and the service re-reads the entry.
-6. The service cuts the examples to the count allowed by the user's plan.
-7. Any domain exception goes to the global handler and becomes ProblemDetails with a `traceId`.
+7. The service cuts the examples to the count allowed by the user's plan.
+8. Any domain exception goes to the global handler and becomes ProblemDetails with a `traceId`.
    A Gemini outage, a timeout or a bad answer gives 503.
 
 Why: ADR 0005.
@@ -55,6 +57,7 @@ Why: ADR 0005.
 ## Invariants
 - A user row is created only by `GET /api/v1/me`.
 - One `SaveChangesAsync` per request, called by the service through `IUnitOfWork`.
+  A second one is allowed only after a unique-index conflict, to save what the conflict rolled back.
 - A saved word references a `word_entries` row. Examples are never copied.
 - Plan limits come from the `PlanLimits` config section. No limit is written as a number in code.
 - No text in code or messages assumes the learning language is French.
