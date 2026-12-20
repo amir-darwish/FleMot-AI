@@ -6,9 +6,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace FleMot.Api.Shared.Errors;
 
-public sealed class GlobalExceptionHandler(
-    ILogger<GlobalExceptionHandler> logger,
-    IProblemDetailsService problemDetailsService) : IExceptionHandler
+public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -38,8 +36,6 @@ public sealed class GlobalExceptionHandler(
             logger.LogWarning("Domain error {Code}. TraceId: {TraceId}", code, traceId);
         }
 
-        httpContext.Response.StatusCode = status;
-
         // No exception text here: it can contain library details, SQL or connection info (ADR 0003).
         ProblemDetails problemDetails = new ProblemDetails
         {
@@ -52,11 +48,8 @@ public sealed class GlobalExceptionHandler(
             },
         };
 
-        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = problemDetails,
-            Exception = exception,
-        });
+        // Not IProblemDetailsService alone: it writes nothing when the client does not accept JSON.
+        await TypedResults.Problem(problemDetails).ExecuteAsync(httpContext);
+        return true;
     }
 }
