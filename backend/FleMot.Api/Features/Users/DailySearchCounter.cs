@@ -24,6 +24,40 @@ public sealed class DailySearchCounter(TimeProvider timeProvider)
         }
     }
 
+    // True when the word is already counted today, or when the user still has room for a new word.
+    // A null limit means no limit.
+    public bool IsAllowed(Guid userId, string word, string learningLanguage, string translationLanguage, int? dailyLimit)
+    {
+        lock (_gate)
+        {
+            if (dailyLimit is null)
+            {
+                return true;
+            }
+
+            ClearIfDayChanged();
+
+            if (!_wordsByUser.TryGetValue(userId, out HashSet<SearchedWord>? words))
+            {
+                return true;
+            }
+
+            if (words.Contains(new SearchedWord(word, learningLanguage, translationLanguage)))
+            {
+                return true;
+            }
+
+            return words.Count < dailyLimit;
+        }
+    }
+
+    public TimeSpan TimeUntilNextDay()
+    {
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        DateTimeOffset nextDay = new DateTimeOffset(now.UtcDateTime.Date.AddDays(1), TimeSpan.Zero);
+        return nextDay - now;
+    }
+
     public int CountToday(Guid userId)
     {
         lock (_gate)

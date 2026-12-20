@@ -19,6 +19,8 @@ public class SearchApiFactory : MoreLanguagesApiFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        // Low, so a test reaches the daily limit in a few searches. No other search test uses more than 2 words.
+        builder.UseSetting("PlanLimits:Standard:SearchesPerDay", "3");
         builder.ConfigureTestServices(services => services.AddSingleton<IExampleGenerator>(Generator));
     }
 }
@@ -330,6 +332,60 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
 
         // Assert
         Assert.Equal(0, await ReadSearchesTodayAsync(client));
+    }
+
+    [Fact]
+    public async Task Search_NewWordOverDailyLimit_ReturnsTooManyRequestsWithoutGenerating()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SearchIdAsync(client, "maison");
+        await SearchIdAsync(client, "pain");
+        await SearchIdAsync(client, "livre");
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "chien");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.TooManyRequests, "daily_search_limit_reached");
+        TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
+        Assert.NotNull(retryAfter);
+        Assert.InRange(retryAfter.Value, TimeSpan.FromSeconds(1), TimeSpan.FromDays(1));
+        Assert.Equal(3, factory.Generator.CallCount);
+    }
+
+    [Fact]
+    public async Task Search_WordAlreadyCountedAtDailyLimit_StillWorks()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SearchIdAsync(client, "maison");
+        await SearchIdAsync(client, "pain");
+        await SearchIdAsync(client, "livre");
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "pain");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Search_KnownMistakeOfCountedWordAtDailyLimit_StillWorks()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("école"));
+        await SearchIdAsync(client, "ecole");
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.ValidWord());
+        await SearchIdAsync(client, "pain");
+        await SearchIdAsync(client, "livre");
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "ecole");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     private async Task<HttpClient> CreateRegisteredClientAsync()
