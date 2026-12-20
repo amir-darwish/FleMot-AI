@@ -35,8 +35,10 @@ Today:
 
 Clients read the user's limits from `GET /api/v1/me` and never hard-code them.
 
-**Daily search limit.** Each distinct word that a search returns with 200 counts once per day.
-Searching the same word again on the same day does not count. Invalid words do not count, because the cooldown handles them.
+**Daily search limit.** Each distinct word counts once per day, when a search returns it with 200.
+A corrected word counts under the corrected word.
+Searching the same word again on the same day does not count.
+An invalid word also counts once when the example generator had to check it. A search that ends with 503 does not count.
 The day starts at midnight UTC.
 After the limit is reached, a word already searched today still returns 200. Only new words get 429 `daily_search_limit_reached`.
 So a client keeps the search bar open and shows the premium offer only on that error.
@@ -71,7 +73,7 @@ Clients choose the text they show from `code`, never from `detail` or `title`.
 | 404 | `word_entry_not_found` | The word entry to save does not exist. |
 | 404 | `saved_word_not_found` | The saved word does not exist, or it belongs to another user. |
 | 409 | `duplicate_word` | The user already saved this word. |
-| 429 | `rate_limited` | Too many requests in a short time, or a cooldown after many invalid words. |
+| 429 | `rate_limited` | Too many requests in a short time. |
 | 429 | `daily_search_limit_reached` | The user's plan allows no more searches today. Clients show the premium offer. |
 | 500 | `internal_error` | An unexpected error. Only the `traceId` helps to find it in the logs. |
 | 503 | `service_unavailable` | The example generator is down or too slow. |
@@ -88,6 +90,8 @@ No auth. It checks that the API runs and can reach the database.
 - 503 with the text `Unhealthy`.
 
 ### `GET /api/v1/featured-words`
+Not built yet: it comes with the web app, its first client.
+
 No auth. Returns a short list of example words for visitors who have not signed in.
 The words come from the `FeaturedWords` config, one list per learning language.
 Only words already in the shared cache are returned, so this endpoint never calls the example generator.

@@ -77,7 +77,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 | 0003 Error handling | Domain exceptions → one global handler → ProblemDetails with a `traceId` (same format for every client) | Sprint 3 |
 | 0004 Users & languages | Own Guid + firebase_uid, minimal data, learning vs. translation language, ISO codes, enabled-languages config | Sprint 5 |
 | 0005 Gemini client & word cache | `gemini-3.8-flash` through a typed `HttpClient`, structured JSON output, key in a header (supersedes #10), timeouts, the shared word cache, automatic spelling correction. Rejected: Flash-Lite, the free tier, the Interactions API | Sprint 6A |
-| Abuse protection | Rate limit, daily limit, cooldown, invalid-word cache. Rejected: Redis, automatic bans. A new ADR or an update of 0005 | Sprint 6B |
+| Abuse protection | Rate limit, daily limit, invalid-word cache. Cooldown postponed. Rejected: Redis, automatic bans. A new ADR or an update of 0005 | Sprint 6B |
 
 ## Sprints (issues are planned only for the next sprint, 3–6 each)
 
@@ -144,6 +144,7 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 **Sprint 6 – Search, split in two**
 - 6A makes search work: ADR 0005, the `/me` race, normalization and the pre-filter, the Gemini generator, the search endpoint with the cache (issues #76 to #80).
 - 6B adds the limits and the protection. Search is not opened to outside users before 6B is done.
+  Work order: #86 to #90. Corrections are stored before the limit exists, so the limit is checked on the corrected word.
 - First step: read the old search code at the tag, and compare it with this plan. Each gap becomes a "Done when" line.
   Files: `Services/GeminiService.cs`, `Services/WordSearchService.cs`, `Controllers/WordsController.cs`, `Models/Gemini/`,
   and the tests `GeminiServiceTests`, `WordSearchLogicTests`, `WordControllerTests`.
@@ -177,9 +178,10 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
   2. A short rate limit against bots (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 `rate_limited`.
      A daily search limit per plan (`PlanLimits`) returns 429 `daily_search_limit_reached`. It is a business limit that leads to premium:
      it counts each distinct word searched per day, cache hits included (`docs/api-v1.md`).
-  3. A temporary cooldown after many invalid words in a sliding window. The thresholds live in config.
+  3. Postponed until premium is sold: a temporary cooldown after many invalid words in a sliding window.
+     Until then, invalid words count toward the daily limit.
   4. Repeat offenders are logged. A permanent ban is a manual decision only.
-- `GET /api/v1/featured-words` (6B): a public list of words from the `FeaturedWords` config, read from the cache only, for visitors who have not signed in.
+- `GET /api/v1/featured-words` (moved to the Angular web app step): a public list of words from the `FeaturedWords` config, read from the cache only, for visitors who have not signed in.
   It falls back to the default translation language when the requested one has no cached word, and it is rate-limited per IP.
 - Every 429 sets `Retry-After`. The rate limiter does not do it by itself (it needs `OnRejected`), and neither does the global handler.
 - Errors: an invalid word gives 400 and a Gemini outage or timeout gives 503, through domain exceptions and the global handler.

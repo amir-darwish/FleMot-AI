@@ -72,9 +72,14 @@ No raw `ON CONFLICT` SQL: the database access stays in EF Core, and conflicts ar
 The next search is then a miss and generates a new entry. A public launch needs a report button and a review queue first.
 
 **Later.**
-- Sprint 6B: the daily limit, the rate limit, the cooldown after many invalid words, and caching invalid words.
+- Sprint 6B: the daily limit, the rate limit per user, and caching invalid words.
+  An invalid word is stored with an expiry. A wrong verdict blocks a real word for everyone, so it must correct itself after some days.
   Each correction from Gemini is also stored as a mapping per learning language ("bonjourr" to "bonjour").
   The same mistake then finds the corrected word with no Gemini call. A bad mapping is deleted with SQL, like a bad entry.
+  An invalid word that Gemini had to check counts toward the daily limit, so it cannot be used to spend the budget for free.
+  The daily searches are stored per user. They are personal data, so they are deleted with the user.
+- Before premium is sold: a cooldown after many invalid words. The daily limit covers them today,
+  but a premium user has no daily limit.
 - Issue #75: how to pre-seed the cache before launch.
 - After #75, and only with a full word list: guessing a correction before Gemini, for mistakes never seen before.
   Without a full word list, a valid word that is not cached yet could be "corrected" into another word.
@@ -114,4 +119,8 @@ Risks we accept:
 - A wrong correction gives examples for another word. The user sees `correctedFrom` and can search again.
 - Low thinking may be weaker on hard words than our tests show. The thinking level is in config, so raising it needs no code change.
 - A changed prompt leaves old entries on the old version. Regeneration comes later, if needed.
+- Concurrent requests can pass the daily limit check together, so a user can go a little over the limit.
+  The rate limit keeps this small. A lock would make every search slower to save a few cents.
+- A 503 does not count toward the daily limit, even when Gemini was paid for a bad answer.
+  Only the rate limit, the quota cap and the prepaid credit bound that cost.
 - The model may be shut down one day. Its name is in config, and each entry stores the model that made it.
