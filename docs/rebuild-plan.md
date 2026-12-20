@@ -144,7 +144,7 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 **Sprint 6 – Search, split in two**
 - 6A makes search work: ADR 0005, the `/me` race, normalization and the pre-filter, the Gemini generator, the search endpoint with the cache (issues #76 to #80).
 - 6B adds the limits and the protection. Search is not opened to outside users before 6B is done.
-  Work order: #86 to #90. Corrections are stored before the limit exists, so the limit is checked on the corrected word.
+  Work order: #86 to #90. Corrections are remembered before the limit exists, so the limit is checked on the corrected word.
 - First step: read the old search code at the tag, and compare it with this plan. Each gap becomes a "Done when" line.
   Files: `Services/GeminiService.cs`, `Services/WordSearchService.cs`, `Controllers/WordsController.cs`, `Models/Gemini/`,
   and the tests `GeminiServiceTests`, `WordSearchLogicTests`, `WordControllerTests`.
@@ -172,7 +172,7 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
   - The cache is read first; Gemini is called only on a miss. Hits and misses are logged.
   - Always generate 4 examples. Premium sees 4, standard sees the first 2 (counts from `PlanLimits`).
   - A concurrent first insert is handled by the unique constraint: on a conflict, re-read the entry.
-- **Cache of bad input (6B):** invalid words are cached with an expiry, and each correction is stored as a mapping per learning language.
+- **Cache of bad input (6B):** invalid words and corrections are kept in `IMemoryCache` for 7 days, per learning language (ADR 0005).
 - **Graduated abuse protection (6B, except the pre-filter in 6A):**
   1. A free pre-filter runs before Gemini: max length, letters of the learning language only. It returns 400 with no Gemini call.
   2. A short rate limit against bots (`System.Threading.RateLimiting`, `[EnableRateLimiting("search")]`) returns 429 `rate_limited`.

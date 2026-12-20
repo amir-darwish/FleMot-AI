@@ -11,6 +11,7 @@ public sealed class SearchService(
     IWordEntryRepository wordEntryRepository,
     IUnitOfWork unitOfWork,
     IExampleGenerator exampleGenerator,
+    WordCorrectionCache correctionCache,
     IOptions<LanguageOptions> languageOptions,
     IOptions<PlanLimitsOptions> planLimitsOptions,
     ILogger<SearchService> logger)
@@ -57,6 +58,22 @@ public sealed class SearchService(
             return cachedEntry;
         }
 
+        if (correctionCache.TryGet(word, learningLanguage, out string? knownCorrection))
+        {
+            if (knownCorrection is null)
+            {
+                throw new InvalidWordException();
+            }
+
+            WordEntry? knownEntry = await wordEntryRepository.FindAsync(knownCorrection, learningLanguage, translationLanguage, cancellationToken);
+            if (knownEntry is not null)
+            {
+                return knownEntry;
+            }
+
+            // With no entry yet, the search goes on: the generator corrects the word again and creates the entry.
+        }
+
         logger.LogInformation(
             "Word cache miss. Languages: {LearningLanguage} to {TranslationLanguage}",
             learningLanguage,
@@ -64,9 +81,17 @@ public sealed class SearchService(
         GeneratedWord generatedWord = await exampleGenerator.GenerateAsync(
             word, learningLanguage, translationLanguage, cancellationToken);
 
-        string wordToSave = ChooseWordToSave(word, generatedWord);
+        string? wordToSave = ChooseWordToSave(word, generatedWord);
         if (wordToSave != word)
         {
+            // Before the throw and the early return below, so every answer is remembered.
+            correctionCache.Save(word, learningLanguage, wordToSave);
+
+            if (wordToSave is null)
+            {
+                throw new InvalidWordException();
+            }
+
             // The corrected word is often cached already, and an expected case must not go through an exception.
             WordEntry? correctedEntry = await wordEntryRepository.FindAsync(
                 wordToSave, learningLanguage, translationLanguage, cancellationToken);
@@ -86,8 +111,8 @@ public sealed class SearchService(
         return await SaveOrReadExistingAsync(newEntry, cancellationToken);
     }
 
-    // Returns the word the examples are for, or throws InvalidWordException when there is none.
-    private static string ChooseWordToSave(string word, GeneratedWord generatedWord)
+    // Returns the word the examples are for, or null when there is none.
+    private static string? ChooseWordToSave(string word, GeneratedWord generatedWord)
     {
         if (generatedWord.IsValidWord)
         {
@@ -96,11 +121,11 @@ public sealed class SearchService(
 
         if (generatedWord.CorrectedWord is null)
         {
-            throw new InvalidWordException();
+            return null;
         }
 
         string correctedWord = SearchWordRules.Normalize(generatedWord.CorrectedWord);
-        return SearchWordRules.IsAllowed(correctedWord) ? correctedWord : throw new InvalidWordException();
+        return SearchWordRules.IsAllowed(correctedWord) ? correctedWord : null;
     }
 
     private async Task<WordEntry> SaveOrReadExistingAsync(WordEntry newEntry, CancellationToken cancellationToken)

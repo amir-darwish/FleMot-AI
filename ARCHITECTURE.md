@@ -36,17 +36,17 @@ Why: ADR 0001.
 1. The short rate limit runs before the controller (Sprint 6B).
 2. `SearchController` receives the word and reads the current user from the token.
 3. `SearchService` normalizes the word and runs the pre-filter. Bad input returns 400 with no Gemini call.
-4. The service looks for a stored correction or a stored invalid word (Sprint 6B).
-   A stored invalid word returns 400. A stored correction replaces the typed word, and `correctedFrom` is still set.
+4. The service looks up `word_entries` for (word, learning language, translation language). On a hit, it uses the entry.
+   On a miss, it asks `WordCorrectionCache`, which remembers invalid words and corrections in memory for 7 days.
+   A known invalid word returns 400. A known correction gives the entry of the corrected word, and `correctedFrom` is still set.
 5. The service checks the daily search limit on the resulting word (Sprint 6B).
    A word already counted today passes. A new word over the limit gets 429, before any Gemini call.
    The limit counts cache hits too.
-6. The service looks up `word_entries` for (word, learning language, translation language).
-   On a hit, it uses the entry. On a miss, `IExampleGenerator` calls Gemini once.
+6. With no entry found, `IExampleGenerator` calls Gemini once.
    - A valid word: the new entry is saved under it.
    - A spelling mistake with a correction: the corrected word goes through the same normalization and pre-filter,
-     the entry is saved under it, and the response sets `correctedFrom`.
-   - No valid word and no correction: 400 `invalid_word`. The word is stored as invalid, with an expiry (Sprint 6B).
+     the entry is saved under it, the correction is remembered, and the response sets `correctedFrom`.
+   - No valid word and no correction: 400 `invalid_word`. The answer is remembered in `WordCorrectionCache`.
    - Two first searches of one word: the second insert breaks the unique constraint, and the service re-reads the entry.
 7. The service cuts the examples to the count allowed by the user's plan.
 8. Any domain exception goes to the global handler and becomes ProblemDetails with a `traceId`.
