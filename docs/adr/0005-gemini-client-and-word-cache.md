@@ -61,7 +61,7 @@ Otherwise, a new model or prompt would create a second entry for every word and 
 The two columns only show which entries to regenerate.
 The cache is read first. Gemini is called only on a miss. Hits and misses are logged.
 Gemini always generates 4 examples. The response cuts them to `ExamplesPerWord` from `PlanLimits`.
-Invalid words are not cached yet.
+Invalid words and corrections are remembered in the memory of the API for 7 days, not in this table (Sprint 6B).
 
 **Two first searches of one word.** Both may miss and both may insert.
 The second insert breaks the unique constraint. `IUnitOfWork` turns that into a domain exception (ADR 0003),
@@ -73,9 +73,10 @@ The next search is then a miss and generates a new entry. A public launch needs 
 
 **Later.**
 - Sprint 6B: the daily limit, the rate limit per user, and caching invalid words.
-  An invalid word is stored with an expiry. A wrong verdict blocks a real word for everyone, so it must correct itself after some days.
-  Each correction from Gemini is also stored as a mapping per learning language ("bonjourr" to "bonjour").
-  The same mistake then finds the corrected word with no Gemini call. A bad mapping is deleted with SQL, like a bad entry.
+  Each invalid word and each correction ("bonjourr" to "bonjour") is remembered per learning language, in `IMemoryCache`.
+  The same mistake then gets its answer with no Gemini call.
+  Both expire after 7 days. A wrong verdict blocks a real word for everyone, so it must correct itself.
+  `word_entries` is read first, so a wrong verdict never hides a saved word.
   An invalid word that Gemini had to check counts toward the daily limit, so it cannot be used to spend the budget for free.
   The daily searches are stored per user. They are personal data, so they are deleted with the user.
 - Before premium is sold: a cooldown after many invalid words. The daily limit covers them today,
@@ -97,6 +98,9 @@ The next search is then a miss and generates a new entry. A public launch needs 
 - **Sentences shared per word, with translations added on demand**: no wasted translations, but two kinds of prompts
   and concurrent updates of one row. Today there is one translation language, so it brings nothing yet.
 - **A status column (generated, approved, rejected)**: useful with a review queue. During the closed beta, deleting a bad entry is enough.
+- **A table for invalid words and corrections**: it survives a restart, and one row can be deleted with SQL.
+  But it needs a migration, conflict handling and expired rows, to save about $0.002 per word after a restart.
+  It becomes the better choice with several API instances or a review queue.
 - **A lemma column or an alias table** (allais to aller): it would share examples across forms.
   But the model would have to give the lemma, and a wrong lemma would mix entries. The sense label covers homonyms for now.
 
@@ -111,7 +115,7 @@ What gets better:
 What it costs:
 - About $0.002 per new word at the prices from January 1, 2027.
 - The first search of a word waits for Gemini. Later searches read the database.
-- Until Sprint 6B, the same spelling mistake calls Gemini again each time.
+- After a restart, each remembered mistake calls Gemini once more.
 - A new translation language needs its own entries, so each word is generated again for it.
 
 Risks we accept:
@@ -119,6 +123,8 @@ Risks we accept:
 - A wrong correction gives examples for another word. The user sees `correctedFrom` and can search again.
 - Low thinking may be weaker on hard words than our tests show. The thinking level is in config, so raising it needs no code change.
 - A changed prompt leaves old entries on the old version. Regeneration comes later, if needed.
+- One wrong verdict cannot be removed alone. A restart clears all of them, or it expires after 7 days. Each verdict is logged, so it can be found.
+- After a restart, a user at the daily limit can get 429 for a misspelling of a word already counted. The correct spelling still works.
 - Concurrent requests can pass the daily limit check together, so a user can go a little over the limit.
   The rate limit keeps this small. A lock would make every search slower to save a few cents.
 - A 503 does not count toward the daily limit, even when Gemini was paid for a bad answer.
