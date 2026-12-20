@@ -285,6 +285,53 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
         Assert.Empty(await ReadEntriesAsync());
     }
 
+    [Fact]
+    public async Task Search_CountsEachDistinctWordOncePerDay()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        await SearchIdAsync(client, "maison");
+        await SearchIdAsync(client, "maison");
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("école"));
+        await SearchIdAsync(client, "ecole");
+        await SearchIdAsync(client, "école");
+
+        // Assert: "ecole" and "école" are the same word.
+        Assert.Equal(2, await ReadSearchesTodayAsync(client));
+    }
+
+    [Fact]
+    public async Task Search_InvalidWord_CountsOnlyWhenTheGeneratorChecksIt()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.NotAWord());
+
+        // Act
+        await SearchAsync(client, "m@ison");
+        await SearchAsync(client, "xqzt");
+        await SearchAsync(client, "xqzt");
+
+        // Assert
+        Assert.Equal(1, await ReadSearchesTodayAsync(client));
+    }
+
+    [Fact]
+    public async Task Search_GeneratorDown_DoesNotCount()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => throw new ServiceUnavailableException();
+
+        // Act
+        await SearchAsync(client, "maison");
+
+        // Assert
+        Assert.Equal(0, await ReadSearchesTodayAsync(client));
+    }
+
     private async Task<HttpClient> CreateRegisteredClientAsync()
     {
         HttpClient client = factory.CreateSignedInClient();
@@ -302,6 +349,12 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
         response.EnsureSuccessStatusCode();
         using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.GetProperty("wordEntryId").GetGuid();
+    }
+
+    private static async Task<int> ReadSearchesTodayAsync(HttpClient client)
+    {
+        using JsonDocument json = JsonDocument.Parse(await client.GetStringAsync("/api/v1/me"));
+        return json.RootElement.GetProperty("usage").GetProperty("searchesToday").GetInt32();
     }
 
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)

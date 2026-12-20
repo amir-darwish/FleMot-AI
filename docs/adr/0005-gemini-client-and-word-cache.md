@@ -78,7 +78,9 @@ The next search is then a miss and generates a new entry. A public launch needs 
   Both expire after 7 days. A wrong verdict blocks a real word for everyone, so it must correct itself.
   `word_entries` is read first, so a wrong verdict never hides a saved word.
   An invalid word that Gemini had to check counts toward the daily limit, so it cannot be used to spend the budget for free.
-  The daily searches are stored per user. They are personal data, so they are deleted with the user.
+  `DailySearchCounter` counts each user's distinct words per UTC day in the memory of the API, not in a table.
+  It keeps only the words of the current day, and only in memory, so no search history is left to delete.
+  It must move to a table before a second API instance runs, because each instance would count alone.
 - Before premium is sold: a cooldown after many invalid words. The daily limit covers them today,
   but a premium user has no daily limit.
 - Issue #75: how to pre-seed the cache before launch.
@@ -123,6 +125,8 @@ Risks we accept:
 - A wrong correction gives examples for another word. The user sees `correctedFrom` and can search again.
 - Low thinking may be weaker on hard words than our tests show. The thinking level is in config, so raising it needs no code change.
 - A changed prompt leaves old entries on the old version. Regeneration comes later, if needed.
+- After a restart, the daily count starts again at 0, so a user can get up to one more day of searches.
+  That costs at most about $0.06 per standard user (30 new words).
 - One wrong verdict cannot be removed alone. A restart clears all of them, or it expires after 7 days. Each verdict is logged, so it can be found.
 - After a restart, a user at the daily limit can get 429 for a misspelling of a word already counted. The correct spelling still works.
 - Concurrent requests can pass the daily limit check together, so a user can go a little over the limit.

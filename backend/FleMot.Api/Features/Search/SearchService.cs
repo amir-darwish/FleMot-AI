@@ -12,6 +12,7 @@ public sealed class SearchService(
     IUnitOfWork unitOfWork,
     IExampleGenerator exampleGenerator,
     WordCorrectionCache correctionCache,
+    DailySearchCounter searchCounter,
     IOptions<LanguageOptions> languageOptions,
     IOptions<PlanLimitsOptions> planLimitsOptions,
     ILogger<SearchService> logger)
@@ -36,7 +37,9 @@ public sealed class SearchService(
             throw new InvalidWordException();
         }
 
-        WordEntry entry = await FindOrGenerateAsync(word, learningLanguage, translationLanguage, cancellationToken);
+        WordEntry entry = await FindOrGenerateAsync(
+            user.Id, word, learningLanguage, translationLanguage, cancellationToken);
+        searchCounter.Record(user.Id, entry.Word, learningLanguage, translationLanguage);
 
         // Different words mean the generator corrected a spelling mistake. A correction is never hidden (ADR 0005).
         string? correctedFrom = entry.Word == word ? null : typedWord;
@@ -45,6 +48,7 @@ public sealed class SearchService(
     }
 
     private async Task<WordEntry> FindOrGenerateAsync(
+        Guid userId,
         string word,
         string learningLanguage,
         string translationLanguage,
@@ -89,6 +93,8 @@ public sealed class SearchService(
 
             if (wordToSave is null)
             {
+                // Gemini was paid for this answer, so it counts toward the daily limit (docs/api-v1.md).
+                searchCounter.Record(userId, word, learningLanguage, translationLanguage);
                 throw new InvalidWordException();
             }
 

@@ -9,7 +9,8 @@ public sealed class UserService(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
     IOptions<LanguageOptions> languageOptions,
-    IOptions<PlanLimitsOptions> planLimitsOptions)
+    IOptions<PlanLimitsOptions> planLimitsOptions,
+    DailySearchCounter searchCounter)
 {
     public async Task<MeResponse> GetOrCreateAsync(string firebaseUid, CancellationToken cancellationToken)
     {
@@ -64,8 +65,8 @@ public sealed class UserService(
     {
         PlanLimit limits = planLimitsOptions.Value.For(user.Plan);
 
-        // Saved words come in Sprint 7 and the search count in Sprint 6. Zero keeps the JSON shape stable until then.
-        UsageResponse usage = new UsageResponse(SavedWords: 0, SearchesToday: 0);
+        // Saved words come in Sprint 7. Zero keeps the JSON shape stable until then.
+        UsageResponse usage = new UsageResponse(SavedWords: 0, SearchesToday: searchCounter.CountToday(user.Id));
 
         return new MeResponse(
             user.Id,
