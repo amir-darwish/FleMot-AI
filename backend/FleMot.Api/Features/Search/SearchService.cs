@@ -125,7 +125,7 @@ public sealed class SearchService(
     // Also checked on cache hits: the limit counts every distinct word, not only the generated ones (docs/api-v1.md).
     private void EnsureCanSearch(User user, string word, string learningLanguage, string translationLanguage)
     {
-        int? dailyLimit = planLimitsOptions.Value.For(user.Plan).SearchesPerDay;
+        int dailyLimit = planLimitsOptions.Value.For(user.Plan).SearchesPerDay;
         if (!searchCounter.IsAllowed(user.Id, word, learningLanguage, translationLanguage, dailyLimit))
         {
             throw new DailySearchLimitReachedException(searchCounter.TimeUntilNextDay());
