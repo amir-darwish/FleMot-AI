@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -20,6 +21,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             UnsupportedLanguageException or SameLanguageException or InvalidWordException => StatusCodes.Status400BadRequest,
             UserNotRegisteredException => StatusCodes.Status403Forbidden,
+            DailySearchLimitReachedException => StatusCodes.Status429TooManyRequests,
             ServiceUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
         };
@@ -47,6 +49,13 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 ["traceId"] = traceId,
             },
         };
+
+        if (exception is DailySearchLimitReachedException limitReached)
+        {
+            // Whole seconds, rounded up, so a client never retries a moment too early.
+            int seconds = (int)Math.Ceiling(limitReached.TimeUntilReset.TotalSeconds);
+            httpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        }
 
         // Not IProblemDetailsService alone: it writes nothing when the client does not accept JSON.
         await TypedResults.Problem(problemDetails).ExecuteAsync(httpContext);

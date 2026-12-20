@@ -76,3 +76,9 @@ The local build stayed clean, because a no-op restore reuses the old audit resul
 In Windows PowerShell 5.1, `Set-Content -Encoding utf8` writes a byte order mark at the start of the file.
 The diff showed a change on the first line of `UsersTests.cs` that nobody made.
 **Rule:** edit source files with the editor or the Edit tool. If a script must write a file, use `[System.IO.File]::WriteAllText` with `UTF8Encoding($false)`.
+
+## 16. A nullable limit failed open (#89)
+`SearchesPerDay` was `int?`, and null meant "no limit". The startup check accepted null.
+So a missing or misspelled config key would remove the daily limit, with no error and no log.
+Every standard user could then spend Gemini credit without limit.
+**Rule:** a limit that protects cost or security is not nullable. A missing key then gives 0, and `ValidateOnStart` rejects it.

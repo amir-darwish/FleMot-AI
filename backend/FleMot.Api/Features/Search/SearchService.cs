@@ -38,7 +38,7 @@ public sealed class SearchService(
         }
 
         WordEntry entry = await FindOrGenerateAsync(
-            user.Id, word, learningLanguage, translationLanguage, cancellationToken);
+            user, word, learningLanguage, translationLanguage, cancellationToken);
         searchCounter.Record(user.Id, entry.Word, learningLanguage, translationLanguage);
 
         // Different words mean the generator corrected a spelling mistake. A correction is never hidden (ADR 0005).
@@ -48,7 +48,7 @@ public sealed class SearchService(
     }
 
     private async Task<WordEntry> FindOrGenerateAsync(
-        Guid userId,
+        User user,
         string word,
         string learningLanguage,
         string translationLanguage,
@@ -58,6 +58,7 @@ public sealed class SearchService(
             word, learningLanguage, translationLanguage, cancellationToken);
         if (cachedEntry is not null)
         {
+            EnsureCanSearch(user, cachedEntry.Word, learningLanguage, translationLanguage);
             logger.LogInformation("Word cache hit. Entry: {WordEntryId}", cachedEntry.Id);
             return cachedEntry;
         }
@@ -72,11 +73,15 @@ public sealed class SearchService(
             WordEntry? knownEntry = await wordEntryRepository.FindAsync(knownCorrection, learningLanguage, translationLanguage, cancellationToken);
             if (knownEntry is not null)
             {
+                EnsureCanSearch(user, knownEntry.Word, learningLanguage, translationLanguage);
                 return knownEntry;
             }
 
             // With no entry yet, the search goes on: the generator corrects the word again and creates the entry.
         }
+
+        // Before the paid call. A known correction is checked under the word it will be counted as.
+        EnsureCanSearch(user, knownCorrection ?? word, learningLanguage, translationLanguage);
 
         logger.LogInformation(
             "Word cache miss. Languages: {LearningLanguage} to {TranslationLanguage}",
@@ -94,7 +99,7 @@ public sealed class SearchService(
             if (wordToSave is null)
             {
                 // Gemini was paid for this answer, so it counts toward the daily limit (docs/api-v1.md).
-                searchCounter.Record(userId, word, learningLanguage, translationLanguage);
+                searchCounter.Record(user.Id, word, learningLanguage, translationLanguage);
                 throw new InvalidWordException();
             }
 
@@ -115,6 +120,16 @@ public sealed class SearchService(
             exampleGenerator.Model,
             exampleGenerator.PromptVersion);
         return await SaveOrReadExistingAsync(newEntry, cancellationToken);
+    }
+
+    // Also checked on cache hits: the limit counts every distinct word, not only the generated ones (docs/api-v1.md).
+    private void EnsureCanSearch(User user, string word, string learningLanguage, string translationLanguage)
+    {
+        int dailyLimit = planLimitsOptions.Value.For(user.Plan).SearchesPerDay;
+        if (!searchCounter.IsAllowed(user.Id, word, learningLanguage, translationLanguage, dailyLimit))
+        {
+            throw new DailySearchLimitReachedException(searchCounter.TimeUntilNextDay());
+        }
     }
 
     // Returns the word the examples are for, or null when there is none.
