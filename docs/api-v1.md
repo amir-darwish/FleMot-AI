@@ -31,7 +31,7 @@ Today:
 | Plan | Saved words | Examples per word | Searches per day |
 |---|---|---|---|
 | standard | 10 | 2 | 30 |
-| premium | unlimited | 4 | unlimited |
+| premium | unlimited | 4 | 300 |
 
 Clients read the user's limits from `GET /api/v1/me` and never hard-code them.
 
@@ -41,7 +41,8 @@ Searching the same word again on the same day does not count.
 An invalid word also counts once when the example generator had to check it. A search that ends with 503 does not count.
 The day starts at midnight UTC.
 After the limit is reached, a word already searched today still returns 200. Only new words get 429 `daily_search_limit_reached`.
-So a client keeps the search bar open and shows the premium offer only on that error.
+So a client keeps the search bar open and shows the premium offer only on that error, and only to a standard user.
+The premium limit is a fair-use limit against scripts, not a feature. A premium user who reaches it sees "come back tomorrow".
 
 **Versioning.** Adding an endpoint or a response field is not a breaking change. Clients must ignore unknown fields.
 Removing or renaming a field, changing its type, or changing a status code is a breaking change and needs `/api/v2`.
@@ -74,7 +75,7 @@ Clients choose the text they show from `code`, never from `detail` or `title`.
 | 404 | `saved_word_not_found` | The saved word does not exist, or it belongs to another user. |
 | 409 | `duplicate_word` | The user already saved this word. |
 | 429 | `rate_limited` | Too many requests in a short time. |
-| 429 | `daily_search_limit_reached` | The user's plan allows no more searches today. Clients show the premium offer. |
+| 429 | `daily_search_limit_reached` | The user's plan allows no more searches today. Clients show the premium offer to a standard user. |
 | 500 | `internal_error` | An unexpected error. Only the `traceId` helps to find it in the logs. |
 | 503 | `service_unavailable` | The example generator is down or too slow. |
 
