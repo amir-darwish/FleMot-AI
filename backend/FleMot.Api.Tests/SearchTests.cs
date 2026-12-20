@@ -117,6 +117,41 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
     }
 
     [Fact]
+    public async Task Search_SameMistakeTwice_UsesTheRememberedCorrection()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("école"));
+        Guid firstId = await SearchIdAsync(client, "ecole");
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "ecole");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(firstId, json.RootElement.GetProperty("wordEntryId").GetGuid());
+        Assert.Equal("ecole", json.RootElement.GetProperty("correctedFrom").GetString());
+        Assert.Equal(1, factory.Generator.CallCount);
+    }
+
+    [Fact]
+    public async Task Search_SameInvalidWordTwice_AsksTheGeneratorOnce()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.NotAWord());
+        await SearchAsync(client, "xqzt");
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "xqzt");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "invalid_word");
+        Assert.Equal(1, factory.Generator.CallCount);
+    }
+
+    [Fact]
     public async Task Search_ConcurrentFirstSearches_ReturnTheSameEntry()
     {
         // Arrange
