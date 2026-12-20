@@ -98,6 +98,8 @@ builder.Services.AddScoped<IWordEntryRepository, WordEntryRepository>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<WordCorrectionCache>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<DailySearchCounter>();
 builder.Services.AddScoped<SearchService>();
 
 builder.Services.AddHttpClient<IExampleGenerator, GeminiExampleGenerator>((IServiceProvider sp, HttpClient client) =>
