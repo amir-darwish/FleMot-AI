@@ -42,7 +42,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - `User → SavedWords` uses cascade delete.
 - **Plan / premium:** `enum Plan { Standard, Premium }`, stored as text.
   - A user becomes premium only by a manual SQL update.
-  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words, 2 examples and 30 searches per day, premium = unlimited words, 4 examples and no daily search limit.
+  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words, 2 examples and 30 searches per day, premium = unlimited words, 4 examples and 300 searches per day (fair use).
 - **Cost control:**
   - A shared word cache: one Gemini call per word, shared by all users.
   - Graduated abuse protection: no automatic bans.

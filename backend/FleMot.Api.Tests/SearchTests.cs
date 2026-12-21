@@ -14,6 +14,8 @@ namespace FleMot.Api.Tests;
 
 public class SearchApiFactory : MoreLanguagesApiFactory
 {
+    public const int SearchesPerMinute = 5;
+
     public FakeExampleGenerator Generator { get; } = new FakeExampleGenerator();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -21,6 +23,8 @@ public class SearchApiFactory : MoreLanguagesApiFactory
         base.ConfigureWebHost(builder);
         // Low, so a test reaches the daily limit in a few searches. No other search test uses more than 2 words.
         builder.UseSetting("PlanLimits:Standard:SearchesPerDay", "3");
+        // Low for the same reason. Each client has its own host and counter, and no other test searches more than 4 times.
+        builder.UseSetting("SearchRateLimit:SearchesPerMinute", SearchesPerMinute.ToString());
         builder.ConfigureTestServices(services => services.AddSingleton<IExampleGenerator>(Generator));
     }
 }
@@ -386,6 +390,52 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Search_TooManyInAMinute_ReturnsRateLimited()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await UseAllSearchesOfTheMinuteAsync(client);
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "maison");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.TooManyRequests, "rate_limited");
+        TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta;
+        Assert.NotNull(retryAfter);
+        Assert.InRange(retryAfter.Value, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task Search_AnotherUserIsRateLimited_StillWorks()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await UseAllSearchesOfTheMinuteAsync(client);
+        HttpResponseMessage blockedResponse = await SearchAsync(client, "maison");
+        Assert.Equal(HttpStatusCode.TooManyRequests, blockedResponse.StatusCode);
+
+        // The same client: a second one would have its own host, so its own counters.
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UidHeader, "another-user");
+        (await client.GetAsync("/api/v1/me")).EnsureSuccessStatusCode();
+
+        // Act
+        HttpResponseMessage response = await SearchAsync(client, "maison");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // The same word each time: different words would reach the daily limit first.
+    private static async Task UseAllSearchesOfTheMinuteAsync(HttpClient client)
+    {
+        for (int i = 0; i < SearchApiFactory.SearchesPerMinute; i++)
+        {
+            await SearchIdAsync(client, "maison");
+        }
     }
 
     private async Task<HttpClient> CreateRegisteredClientAsync()
