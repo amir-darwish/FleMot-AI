@@ -81,8 +81,12 @@ The next search is then a miss and generates a new entry. A public launch needs 
   `DailySearchCounter` counts each user's distinct words per UTC day in the memory of the API, not in a table.
   It keeps only the words of the current day, and only in memory, so no search history is left to delete.
   It must move to a table before a second API instance runs, because each instance would count alone.
-- Before premium is sold: a cooldown after many invalid words. The daily limit covers them today,
-  but a premium user has no daily limit.
+  The rate limit allows 20 searches per minute for each user, cache hits included. It uses the built-in ASP.NET Core limiter.
+  It stops scripts that search in a loop, before any database or Gemini call.
+  The number is an estimate, because we have no usage data yet. It lives in config, so changing it needs no code change.
+  The window is fixed: the counter goes back to 0 when the minute ends. The counters are in memory, so they also need one API instance.
+- Before premium is sold: a cooldown after many invalid words. Until then, the daily limit covers them:
+  30 new words for standard, and 300 for premium as a fair-use limit.
 - Issue #75: how to pre-seed the cache before launch.
 - After #75, and only with a full word list: guessing a correction before Gemini, for mistakes never seen before.
   Without a full word list, a valid word that is not cached yet could be "corrected" into another word.
@@ -103,6 +107,8 @@ The next search is then a miss and generates a new entry. A public launch needs 
 - **A table for invalid words and corrections**: it survives a restart, and one row can be deleted with SQL.
   But it needs a migration, conflict handling and expired rows, to save about $0.002 per word after a restart.
   It becomes the better choice with several API instances or a review queue.
+- **A sliding window for the rate limit**: it stops a burst of up to 40 searches around the end of a minute.
+  But it allows the same number of searches over a day, and it needs one more setting. The burst costs a few cents at most.
 - **A lemma column or an alias table** (allais to aller): it would share examples across forms.
   But the model would have to give the lemma, and a wrong lemma would mix entries. The sense label covers homonyms for now.
 
@@ -133,4 +139,7 @@ Risks we accept:
   The rate limit keeps this small. A lock would make every search slower to save a few cents.
 - A 503 does not count toward the daily limit, even when Gemini was paid for a bad answer.
   Only the rate limit, the quota cap and the prepaid credit bound that cost.
+- Two other paid calls do not count toward the daily limit: a new misspelling of a word already counted, and a search cancelled during the call.
+  At 20 searches per minute, one user could make 28,800 calls in a day, about $58. The prepaid credit bounds the cost,
+  but when it runs out, new words stop for everyone. Issue #97 fixes this before the first outside user.
 - The model may be shut down one day. Its name is in config, and each entry stores the model that made it.
