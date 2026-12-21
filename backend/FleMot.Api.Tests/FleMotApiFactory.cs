@@ -40,7 +40,7 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users, word_entries");
     }
 
-    // TestAuthHandler signs every request in with the same uid, so two calls are the same user.
+    // TestAuthHandler signs every request in with the same uid, unless the request sets TestAuthHandler.UidHeader.
     public HttpClient CreateSignedInClient() =>
         WithWebHostBuilder(builder =>
                 builder.ConfigureTestServices(services =>

@@ -10,6 +10,9 @@ namespace FleMot.Api.Tests;
 
 public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
+    // Lets one client act as several users of the same host.
+    public const string UidHeader = "X-Test-Uid";
+
     public TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,
         UrlEncoder encoder)
@@ -17,9 +20,10 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        string uid = Request.Headers[UidHeader].FirstOrDefault() ?? "test-auth-id";
         Claim[] claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, "test-auth-id"),
+            new Claim(ClaimTypes.NameIdentifier, uid),
             new Claim(ClaimTypes.Name, "Test User")
         };
         ClaimsIdentity identity = new ClaimsIdentity(claims, "Test");

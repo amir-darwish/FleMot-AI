@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Threading.RateLimiting;
 
 using FleMot.Api.Features.Search;
 using FleMot.Api.Features.Users;
@@ -81,6 +83,11 @@ builder.Services.AddOptions<PlanLimitsOptions>()
         "Every plan needs ExamplesPerWord > 0 and SearchesPerDay > 0. MaxSavedWords must be empty or > 0.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<SearchRateLimitOptions>()
+    .Bind(builder.Configuration.GetSection(SearchRateLimitOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddOptions<GeminiOptions>()
     .Bind(builder.Configuration.GetSection(GeminiOptions.SectionName))
     .ValidateDataAnnotations()
@@ -142,6 +149,40 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    // The default is 503, which would tell the client that the server is down.
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("search", httpContext =>
+    {
+        int limit = httpContext.RequestServices
+            .GetRequiredService<IOptions<SearchRateLimitOptions>>()
+            .Value.SearchesPerMinute;
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.GetFirebaseUid(),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit,
+                Window = TimeSpan.FromMinutes(1)
+            });
+    });
+
+    // The limiter knows the wait time but does not send it. UseStatusCodePages writes the body.
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+        {
+            // Whole seconds, rounded up, so a client never retries a moment too early.
+            int seconds = (int)Math.Ceiling(retryAfter.TotalSeconds);
+            context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return ValueTask.CompletedTask;
+    };
+});
+
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -149,6 +190,11 @@ builder.Services.AddProblemDetails(options =>
         if (context.HttpContext.Response.StatusCode == StatusCodes.Status401Unauthorized)
         {
             context.ProblemDetails.Extensions.TryAdd("code", "unauthorized");
+        }
+        // TryAdd keeps daily_search_limit_reached, the other 429, which GlobalExceptionHandler has already set.
+        else if (context.HttpContext.Response.StatusCode == StatusCodes.Status429TooManyRequests)
+        {
+            context.ProblemDetails.Extensions.TryAdd("code", "rate_limited");
         }
         // The type, not the status: MVC runs this callback before it sets the response status to 400.
         else if (context.ProblemDetails is HttpValidationProblemDetails)
@@ -188,6 +234,8 @@ app.UseRouting();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
+// After authorization: the limiter counts per user, so it needs a signed-in user.
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHealthChecks("/health");

@@ -4,11 +4,13 @@ using FleMot.Api.Shared.Auth;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FleMot.Api.Features.Search;
 
 [ApiController]
 [Authorize]
+[EnableRateLimiting("search")]
 [Route("api/v1/search")]
 public sealed class SearchController(SearchService searchService) : ControllerBase
 {
