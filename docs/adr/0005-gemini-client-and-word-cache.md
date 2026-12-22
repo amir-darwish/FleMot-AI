@@ -78,6 +78,9 @@ The next search is then a miss and generates a new entry. A public launch needs 
   Both expire after 7 days. A wrong verdict blocks a real word for everyone, so it must correct itself.
   `word_entries` is read first, so a wrong verdict never hides a saved word.
   An invalid word that Gemini had to check counts toward the daily limit, so it cannot be used to spend the budget for free.
+  A new misspelling of a word already counted counts as itself. Otherwise new mistakes could spend the credit without reaching the limit.
+  Once the Gemini call starts, a client that leaves does not cancel it. The answer is saved and counted,
+  so the same word cannot be paid for and cancelled again and again (#97).
   `DailySearchCounter` counts each user's distinct words per UTC day in the memory of the API, not in a table.
   It keeps only the words of the current day, and only in memory, so no search history is left to delete.
   It must move to a table before a second API instance runs, because each instance would count alone.
@@ -139,7 +142,6 @@ Risks we accept:
   The rate limit keeps this small. A lock would make every search slower to save a few cents.
 - A 503 does not count toward the daily limit, even when Gemini was paid for a bad answer.
   Only the rate limit, the quota cap and the prepaid credit bound that cost.
-- Two other paid calls do not count toward the daily limit: a new misspelling of a word already counted, and a search cancelled during the call.
-  At 20 searches per minute, one user could make 28,800 calls in a day, about $58. The prepaid credit bounds the cost,
-  but when it runs out, new words stop for everyone. Issue #97 fixes this before the first outside user.
+- Several requests for the same new word can each pay for a call before the first one saves it, and they count once.
+  The rate limit and the daily limit keep this small. After the save, the word is a cache hit.
 - The model may be shut down one day. Its name is in config, and each entry stores the model that made it.

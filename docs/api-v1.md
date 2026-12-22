@@ -36,11 +36,14 @@ Today:
 Clients read the user's limits from `GET /api/v1/me` and never hard-code them.
 
 **Daily search limit.** Each distinct word counts once per day, when a search returns it with 200.
-A corrected word counts under the corrected word.
 Searching the same word again on the same day does not count.
-An invalid word also counts once when the example generator had to check it. A search that ends with 503 does not count.
+A spelling mistake counts under the corrected word. When that word is already counted today, a mistake that the example generator
+had to correct counts as one more search. Repeating a mistake the server remembers does not count again.
+An invalid word also counts once when the example generator had to check it.
+A search that the client cancels while the example generator works still counts. A search that ends with 503 does not count.
 The day starts at midnight UTC.
-After the limit is reached, a word already searched today still returns 200. Only new words get 429 `daily_search_limit_reached`.
+After the limit is reached, a word already searched today still returns 200.
+New words and new spelling mistakes get 429 `daily_search_limit_reached`.
 So a client keeps the search bar open and shows the premium offer only on that error, and only to a standard user.
 The premium limit is a fair-use limit against scripts, not a feature. A premium user who reaches it sees "come back tomorrow".
 

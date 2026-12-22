@@ -35,7 +35,8 @@ public sealed class FakeExampleGenerator : IExampleGenerator
     {
         // Interlocked, because the race test calls this from two requests at the same time.
         Interlocked.Increment(ref _callCount);
-        return Answer();
+        // The real HttpClient stops when the token is cancelled, so the fake must too.
+        return Answer().WaitAsync(cancellationToken);
     }
 
     private static List<GeneratedExample> FourExamples() =>

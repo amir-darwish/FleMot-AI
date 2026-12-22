@@ -9,7 +9,8 @@ public sealed class DailySearchCounter(TimeProvider timeProvider)
     private readonly Dictionary<Guid, HashSet<SearchedWord>> _wordsByUser = [];
     private DateOnly _day;
 
-    public void Record(Guid userId, string word, string learningLanguage, string translationLanguage)
+    // True when the word is new today, so the count went up.
+    public bool Record(Guid userId, string word, string learningLanguage, string translationLanguage)
     {
         lock (_gate)
         {
@@ -20,7 +21,7 @@ public sealed class DailySearchCounter(TimeProvider timeProvider)
                 words = [];
                 _wordsByUser.Add(userId, words);
             }
-            words.Add(new SearchedWord(word, learningLanguage, translationLanguage));
+            return words.Add(new SearchedWord(word, learningLanguage, translationLanguage));
         }
     }
 
