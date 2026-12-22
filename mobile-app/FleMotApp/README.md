@@ -1,97 +1,69 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# FleMot Android app
 
-# Getting Started
+> **This app does not work with the current backend.** It was built for the old API, which was removed.
+> Changing the URL is not enough: the app calls `/auth/register`, and this endpoint no longer exists.
+> The code must first be changed to use `/api/v1` (see [docs/api-v1.md](../../docs/api-v1.md)).
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+The app is written in React Native and its interface is in French. Android is the only target. iOS does not work yet, because its Firebase and Google Sign-In configuration is incomplete.
 
-## Step 1: Start Metro
+The steps below build and start the app. Sign-up, sign-in and search fail until the code uses `/api/v1`.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Prerequisites
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- Node.js 20.19.4 or newer, and npm.
+- Android Studio, a compatible JDK, and an emulator or a device with USB debugging. Configure `JAVA_HOME`, `ANDROID_HOME` and the platform tools.
+- Android SDK and Build Tools 36, and NDK `27.1.12297006`. The minimum device API is 24.
+- A Firebase project.
+
+## Configure Firebase
+
+1. Enable **Email/Password** in the Authentication settings of your Firebase project. Enable **Google** to use Google sign-in.
+2. Register the Android app as `com.flemot.ia`, as in `android/app/build.gradle`.
+3. Put your Android client configuration in `android/app/google-services.json`.
+4. For Google sign-in, register the fingerprints of your signing certificate. Then replace `webClientId` in `index.js` with your **Web OAuth client ID**.
+
+The backend must use the same Firebase project ID.
+
+## API address
+
+The address is written in three files:
+
+- `src/services/api.ts`
+- `src/screens/LoginScreen.tsx`
+- `src/screens/SignUpScreen.tsx`
+
+They point to an old tunnel and to paths under `/api`. The new paths are under `/api/v1`.
+From an Android Studio emulator, the backend on your machine is at `http://10.0.2.2:5081`.
+
+## Start the app
+
+From this folder, install the packages and start Metro:
 
 ```sh
-# Using npm
+npm ci
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+In a second terminal, in the same folder, with an emulator running or a device connected:
 
 ```sh
-# Using npm
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
+Metro uses port 8081. For a USB device, `adb reverse tcp:8081 tcp:8081` gives access to it.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+## Checks
 
 ```sh
-bundle install
+npm test -- --runInBand
+npm run lint
+npx --no-install tsc --noEmit
 ```
 
-Then, and every time you update your native dependencies, run:
+The tests check that the app renders and how sign-in failures are handled.
 
-```sh
-bundle exec pod install
-```
+## Known problems
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- Token refresh uses the Web Firebase SDK, but sign-in uses the native SDK. Both must use the native SDK.
+- Saved words are cached on the device, but changes made offline are not sent later.
+- The subscription screen is a placeholder.
