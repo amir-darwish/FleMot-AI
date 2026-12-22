@@ -339,6 +339,53 @@ public class SearchTests(SearchApiFactory factory) : IClassFixture<SearchApiFact
     }
 
     [Fact]
+    public async Task Search_NewMistakeOfCountedWord_CountsOnce()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SearchIdAsync(client, "école");
+        factory.Generator.Answer = () => Task.FromResult(FakeExampleGenerator.Correction("école"));
+
+        // Act
+        await SearchIdAsync(client, "ecole");
+        await SearchIdAsync(client, "ecole");
+
+        // Assert: one for "école", one for the paid call of "ecole", none for the remembered mistake.
+        Assert.Equal(2, await ReadSearchesTodayAsync(client));
+    }
+
+    [Fact]
+    public async Task Search_CancelledDuringGeneration_IsSavedAndCounted()
+    {
+        // Arrange: the generator answers only after the client has left.
+        HttpClient client = await CreateRegisteredClientAsync();
+        TaskCompletionSource generatorCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource clientLeft = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        factory.Generator.Answer = async () =>
+        {
+            generatorCalled.TrySetResult();
+            await clientLeft.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            return FakeExampleGenerator.ValidWord();
+        };
+        using CancellationTokenSource cancellation = new CancellationTokenSource();
+        Task<HttpResponseMessage> search = client.GetAsync("/api/v1/search?word=maison", cancellation.Token);
+        await generatorCalled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // Act
+        await cancellation.CancelAsync();
+        clientLeft.SetResult();
+        // The test server ends this task only when the server has finished.
+        // WhenAny, because it does not throw: the client has left, so its result does not matter.
+        await Task.WhenAny(search);
+
+        // Assert: the second search is a cache hit, so cancelling again and again costs nothing more.
+        Assert.Equal(1, await ReadSearchesTodayAsync(client));
+        await SearchIdAsync(client, "maison");
+        Assert.Equal(1, factory.Generator.CallCount);
+        Assert.Equal(1, await ReadSearchesTodayAsync(client));
+    }
+
+    [Fact]
     public async Task Search_NewWordOverDailyLimit_ReturnsTooManyRequestsWithoutGenerating()
     {
         // Arrange

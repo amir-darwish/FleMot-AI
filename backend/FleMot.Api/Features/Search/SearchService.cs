@@ -87,10 +87,14 @@ public sealed class SearchService(
             "Word cache miss. Languages: {LearningLanguage} to {TranslationLanguage}",
             learningLanguage,
             translationLanguage);
+
+        // From here on the call is paid, so a client that leaves must not stop the work.
+        // Otherwise the word is never saved, and the same search could be paid and cancelled again and again.
         GeneratedWord generatedWord = await exampleGenerator.GenerateAsync(
-            word, learningLanguage, translationLanguage, cancellationToken);
+            word, learningLanguage, translationLanguage, CancellationToken.None);
 
         string? wordToSave = ChooseWordToSave(word, generatedWord);
+        RecordPaidSearch(user.Id, word, wordToSave, learningLanguage, translationLanguage);
         if (wordToSave != word)
         {
             // Before the throw and the early return below, so every answer is remembered.
@@ -98,14 +102,12 @@ public sealed class SearchService(
 
             if (wordToSave is null)
             {
-                // Gemini was paid for this answer, so it counts toward the daily limit (docs/api-v1.md).
-                searchCounter.Record(user.Id, word, learningLanguage, translationLanguage);
                 throw new InvalidWordException();
             }
 
             // The corrected word is often cached already, and an expected case must not go through an exception.
             WordEntry? correctedEntry = await wordEntryRepository.FindAsync(
-                wordToSave, learningLanguage, translationLanguage, cancellationToken);
+                wordToSave, learningLanguage, translationLanguage, CancellationToken.None);
             if (correctedEntry is not null)
             {
                 return correctedEntry;
@@ -119,7 +121,23 @@ public sealed class SearchService(
             generatedWord.Examples,
             exampleGenerator.Model,
             exampleGenerator.PromptVersion);
-        return await SaveOrReadExistingAsync(newEntry, cancellationToken);
+        return await SaveOrReadExistingAsync(newEntry, CancellationToken.None);
+    }
+
+    // Every paid call must use up one search, even when the word it resolves to is already counted (docs/api-v1.md).
+    private void RecordPaidSearch(
+        Guid userId,
+        string typedWord,
+        string? resolvedWord,
+        string learningLanguage,
+        string translationLanguage)
+    {
+        string wordToCount = resolvedWord ?? typedWord;
+        bool isNewToday = searchCounter.Record(userId, wordToCount, learningLanguage, translationLanguage);
+        if (!isNewToday)
+        {
+            searchCounter.Record(userId, typedWord, learningLanguage, translationLanguage);
+        }
     }
 
     // Also checked on cache hits: the limit counts every distinct word, not only the generated ones (docs/api-v1.md).
