@@ -1,4 +1,3 @@
-using FleMot.Api.Features.Search;
 using FleMot.Api.Features.Users;
 using FleMot.Api.Features.Words;
 
@@ -39,7 +38,7 @@ public sealed class SavedWordConfiguration : IEntityTypeConfiguration<SavedWord>
         builder.HasIndex(savedWord => savedWord.WordEntryId)
             .HasDatabaseName("ix_saved_words_word_entry_id");
 
-        builder.HasOne<WordEntry>()
+        builder.HasOne(savedWord => savedWord.WordEntry)
             .WithMany()
             .HasForeignKey(savedWord => savedWord.WordEntryId)
             .OnDelete(DeleteBehavior.Restrict)

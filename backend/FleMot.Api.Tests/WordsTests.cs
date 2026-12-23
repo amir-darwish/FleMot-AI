@@ -105,6 +105,113 @@ public class WordsTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         Assert.Single(await ReadSavedWordsAsync());
     }
 
+    [Fact]
+    public async Task ListWords_SeveralWords_ReturnsNewestFirst()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SaveNewWordsAsync(client, "maison", "livre");
+
+        // Act
+        using JsonDocument json = await ReadListAsync(client, "");
+
+        // Assert
+        JsonElement root = json.RootElement;
+        Assert.Equal(["livre", "maison"], ReadWords(root));
+        Assert.Equal(1, root.GetProperty("page").GetInt32());
+        Assert.Equal(20, root.GetProperty("pageSize").GetInt32());
+        Assert.Equal(2, root.GetProperty("totalCount").GetInt32());
+
+        // Same shape as the answer of POST /words, with the examples cut to the standard plan.
+        JsonElement newest = root.GetProperty("items")[0];
+        Assert.NotEqual(Guid.Empty, newest.GetProperty("id").GetGuid());
+        Assert.Equal(2, newest.GetProperty("examples").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData(1, new[] { "arbre", "livre" })]
+    [InlineData(2, new[] { "maison" })]
+    [InlineData(3, new string[0])]
+    public async Task ListWords_EachPage_ReturnsItsOwnWords(int page, string[] expectedWords)
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SaveNewWordsAsync(client, "maison", "livre", "arbre");
+
+        // Act
+        using JsonDocument json = await ReadListAsync(client, $"?page={page}&pageSize=2");
+
+        // Assert
+        Assert.Equal(expectedWords, ReadWords(json.RootElement));
+        Assert.Equal(3, json.RootElement.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task ListWords_TwoUsers_ReturnsOnlyTheUsersOwnWords()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        HttpClient otherClient = await CreateRegisteredClientAsync("other-user");
+        await SaveNewWordsAsync(client, "maison");
+        await SaveNewWordsAsync(otherClient, "livre", "arbre");
+
+        // Act
+        using JsonDocument json = await ReadListAsync(client, "");
+
+        // Assert
+        Assert.Equal(["maison"], ReadWords(json.RootElement));
+        Assert.Equal(1, json.RootElement.GetProperty("totalCount").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("?page=0")]
+    [InlineData("?page=2000000000")]
+    [InlineData("?pageSize=0")]
+    [InlineData("?pageSize=101")]
+    public async Task ListWords_BadPaging_ReturnsBadRequest(string query)
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync("/api/v1/words" + query);
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
+    [Fact]
+    public async Task ListWords_UserNotRegistered_ReturnsForbidden()
+    {
+        // Act
+        HttpResponseMessage response = await factory.CreateSignedInClient().GetAsync("/api/v1/words");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
+    }
+
+    // Saved one after the other, so the last word is the newest.
+    private async Task SaveNewWordsAsync(HttpClient client, params string[] words)
+    {
+        foreach (string word in words)
+        {
+            Guid wordEntryId = await AddWordEntryAsync(word);
+            (await SaveWordAsync(client, wordEntryId)).EnsureSuccessStatusCode();
+        }
+    }
+
+    private static async Task<JsonDocument> ReadListAsync(HttpClient client, string query)
+    {
+        HttpResponseMessage response = await client.GetAsync("/api/v1/words" + query);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+    }
+
+    private static string[] ReadWords(JsonElement root) =>
+        root.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("word").GetString()!)
+            .ToArray();
+
     private static Task<HttpResponseMessage> SaveWordAsync(HttpClient client, Guid wordEntryId) =>
         client.PostAsJsonAsync("/api/v1/words", new { wordEntryId });
 
@@ -115,9 +222,10 @@ public class WordsTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
     }
 
-    private async Task<HttpClient> CreateRegisteredClientAsync()
+    private async Task<HttpClient> CreateRegisteredClientAsync(string uid = "test-auth-id")
     {
         HttpClient client = factory.CreateSignedInClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UidHeader, uid);
         // GET /me creates the user. Saving a word never does.
         (await client.GetAsync("/api/v1/me")).EnsureSuccessStatusCode();
         return client;
