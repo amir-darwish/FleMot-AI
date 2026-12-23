@@ -13,4 +13,17 @@ public sealed record ExampleResponse(
     string TextLanguage,
     string Translation,
     string TranslationLanguage,
-    string Sense);
+    string Sense)
+{
+    // Shared by search and saved words, so both cut the examples to the plan in the same way.
+    public static IReadOnlyList<ExampleResponse> FromEntry(WordEntry entry, int count) =>
+        entry.Examples
+            .Take(count)
+            .Select(example => new ExampleResponse(
+                example.Text,
+                entry.LearningLanguage,
+                example.Translation,
+                entry.TranslationLanguage,
+                example.Sense))
+            .ToList();
+}
