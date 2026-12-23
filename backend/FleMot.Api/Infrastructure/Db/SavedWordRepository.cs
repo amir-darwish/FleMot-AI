@@ -26,5 +26,12 @@ public sealed class SavedWordRepository(AppDbContext dbContext) : ISavedWordRepo
     public Task<int> CountAsync(Guid userId, CancellationToken cancellationToken) =>
         dbContext.SavedWords.CountAsync(savedWord => savedWord.UserId == userId, cancellationToken);
 
+    public Task<SavedWord?> FindAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        dbContext.SavedWords.SingleOrDefaultAsync(
+            savedWord => savedWord.Id == id && savedWord.UserId == userId,
+            cancellationToken);
+
     public void Add(SavedWord savedWord) => dbContext.SavedWords.Add(savedWord);
+
+    public void Remove(SavedWord savedWord) => dbContext.SavedWords.Remove(savedWord);
 }

@@ -190,6 +190,81 @@ public class WordsTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
     }
 
+    [Fact]
+    public async Task DeleteWord_OwnWord_RemovesItAndKeepsTheEntry()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        await SaveNewWordsAsync(client, "maison", "livre");
+        SavedWord wordToDelete = (await ReadSavedWordsAsync()).OrderBy(savedWord => savedWord.SavedAt).First();
+
+        // Act
+        HttpResponseMessage response = await client.DeleteAsync($"/api/v1/words/{wordToDelete.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        using JsonDocument json = await ReadListAsync(client, "");
+        Assert.Equal(["livre"], ReadWords(json.RootElement));
+
+        // Saving the same entry again works only if the shared entry is still there.
+        HttpResponseMessage saveAgain = await SaveWordAsync(client, wordToDelete.WordEntryId);
+        Assert.Equal(HttpStatusCode.Created, saveAgain.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteWord_WordOfAnotherUser_ReturnsNotFoundAndKeepsIt()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        HttpClient otherClient = await CreateRegisteredClientAsync("other-user");
+        await SaveNewWordsAsync(otherClient, "maison");
+        Guid otherWordId = Assert.Single(await ReadSavedWordsAsync()).Id;
+
+        // Act
+        HttpResponseMessage response = await client.DeleteAsync($"/api/v1/words/{otherWordId}");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "saved_word_not_found");
+        Assert.Single(await ReadSavedWordsAsync());
+    }
+
+    [Fact]
+    public async Task DeleteWord_UnknownId_ReturnsNotFound()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.DeleteAsync($"/api/v1/words/{Guid.CreateVersion7()}");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "saved_word_not_found");
+    }
+
+    [Fact]
+    public async Task DeleteWord_IdIsNotAGuid_ReturnsBadRequest()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.DeleteAsync("/api/v1/words/abc");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
+    [Fact]
+    public async Task DeleteWord_UserNotRegistered_ReturnsForbidden()
+    {
+        // Act
+        HttpResponseMessage response = await factory.CreateSignedInClient()
+            .DeleteAsync($"/api/v1/words/{Guid.CreateVersion7()}");
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
+    }
+
     // Saved one after the other, so the last word is the newest.
     private async Task SaveNewWordsAsync(HttpClient client, params string[] words)
     {
