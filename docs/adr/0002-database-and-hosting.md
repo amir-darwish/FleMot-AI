@@ -7,7 +7,7 @@
 The current backend stores data in MongoDB. That database holds only local test data, so nothing needs to be migrated.
 
 The data is relational. A user has saved words, and each saved word points to a shared word entry in the cache.
-The important rules are constraints across rows. A user cannot save the same word twice, and a standard user has a save limit.
+The important rules are constraints across rows. A user cannot save the same word twice, and a saved word must point to an existing entry.
 Two users who search the same word must share one cache entry.
 Issue #12 showed the cost of the current model: the save limit and the duplicate check were not atomic.
 These rules are easier to enforce with `UNIQUE` constraints, foreign keys and transactions.

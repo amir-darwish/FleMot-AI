@@ -28,7 +28,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
     2. Repositories never call `SaveChangesAsync`. The service commits once, through a small `IUnitOfWork` that `AppDbContext` implements.
     3. Repositories are specific, not a generic `IRepository<T>`. Methods are named for their use.
     4. Repositories return entities or lists, never `IQueryable`.
-    5. Business rules are pure functions (e.g. `WordRules.CanSave`) and are unit-tested without a database.
+    5. Business rules are pure functions (e.g. `SearchWordRules.IsAllowed`) and are unit-tested without a database.
 - **Scope:** existing features only.
   - Users, search (with the shared cache) and saved words, plus a multi-language data model.
   - The rebuild is done when Sprint 7 is merged.
@@ -42,7 +42,8 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
   - `User → SavedWords` uses cascade delete.
 - **Plan / premium:** `enum Plan { Standard, Premium }`, stored as text.
   - A user becomes premium only by a manual SQL update.
-  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 10 words, 2 examples and 30 searches per day, premium = unlimited words, 4 examples and 300 searches per day (fair use).
+  - The limits live in a `PlanLimits` config section bound with the options pattern: standard = 2 examples and 30 searches per day, premium = 4 examples and 300 searches per day (fair use).
+  - Saved words have no limit: they cost no Gemini call, and a long list is the point of the app.
 - **Cost control:**
   - A shared word cache: one Gemini call per word, shared by all users.
   - Graduated abuse protection: no automatic bans.
@@ -197,13 +198,9 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
   `DataAccess/PersonalWordRepository.cs`, and the tests `PersonalWordsControllerTests`, `WordSaveServiceTests`, `WordListServiceTests`.
 - The saved-word count is a `COUNT` of `saved_words` rows. There is no counter column, so it cannot drift.
 - `SavedWord` = (id, user_id, `word_entry_id`, saved_at), with `UNIQUE(user_id, word_entry_id)` and a cascade from `User`. The examples are not copied.
-- Save:
-  - one transaction through `IUnitOfWork`
-  - the limit read from `PlanLimits` through `WordRules.CanSave`
-  - the race on the limit (two requests at 9 words) is accepted for now. The damage is a few extra words, with no Gemini cost.
-    A lock on the user row is added before premium is sold.
+- Save: one commit through `IUnitOfWork`. The unique constraint stops a duplicate, even between two parallel requests.
 - List with pagination. Delete gives 404 if the word is unknown or belongs to another user, so the API never reveals that an id exists.
-- Integration tests: limit, duplicate, isolation between users, delete.
+- Integration tests: duplicate, isolation between users, delete.
 
 **Sprint 8 – Cutover (done early)**
 The old code is removed before Sprint 5 instead. The mobile app stays a known break until it calls `/api/v1`.
@@ -229,7 +226,6 @@ The items moved out of Sprint 4. Their issues are planned when the VPS and the d
   - First on the device (browser `speechSynthesis`, the phone's TTS engine), at no server cost.
   - Later, server-side TTS as a premium feature: `ISpeechGenerator`, generated on first play, files cached by hash on a VPS volume served by Caddy.
 - **Quizzes** (`Features/Quizzes`): the natural place for real RAG with pgvector, e.g. "a story using my saved words".
-- **Before premium is sold:** lock the user row while saving a word, so parallel saves cannot pass the limit.
 - **Also:** English as a learning language, real premium with payments (a webhook sets `Plan`), then the Angular web app.
 
 ## Working rules during the rebuild

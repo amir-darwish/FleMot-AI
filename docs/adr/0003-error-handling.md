@@ -24,7 +24,7 @@ So the backend must not decide the text a user reads, and every error must have 
 Services signal a business failure by throwing a domain exception. Controllers never catch exceptions.
 
 Domain exceptions live in `Shared/Errors`. They all inherit from one abstract `DomainException`.
-Each one has a stable `Code`, written in snake_case (for example `save_limit_reached`), and a short English message for developers.
+Each one has a stable `Code`, written in snake_case (for example `duplicate_word`), and a short English message for developers.
 Domain exceptions know nothing about HTTP. They carry no status code.
 
 One global handler, an `IExceptionHandler` in `Shared/Errors`, turns every exception into a ProblemDetails response (RFC 9457).
@@ -32,7 +32,7 @@ It holds the only map from exception type to status code. For example:
 - an invalid word gives 400
 - a word that does not exist gives 404
 - a duplicate word gives 409
-- a reached save limit gives 403
+- a reached daily search limit gives 429
 - Gemini down or too slow gives 503
 - any other exception gives 500
 
@@ -65,7 +65,7 @@ Domain exceptions (4xx) are logged without a stack trace, because they are expec
 
 A ProblemDetails never contains secrets, API keys, JWTs, connection strings, stack traces, exception messages from libraries,
 or full auth exceptions. Logs never contain secrets, tokens or full auth exceptions either (`docs/gotchas.md`, entry 3).
-Messages never hard-code business values such as the word limit, and never assume the learning language.
+Messages never hard-code business values such as the daily search limit, and never assume the learning language.
 
 ## Alternatives rejected
 - **A try/catch in every controller**: this is the current code. The same blocks are copied into each action,

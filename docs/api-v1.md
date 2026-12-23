@@ -28,10 +28,12 @@ A tag that is not in its list gives 400 `unsupported_language`.
 **Plans.** Limits come from the `PlanLimits` config. Their values are not part of this contract.
 Today:
 
-| Plan | Saved words | Examples per word | Searches per day |
-|---|---|---|---|
-| standard | 10 | 2 | 30 |
-| premium | unlimited | 4 | 300 |
+| Plan | Examples per word | Searches per day |
+|---|---|---|
+| standard | 2 | 30 |
+| premium | 4 | 300 |
+
+Saved words have no limit on any plan.
 
 Clients read the user's limits from `GET /api/v1/me` and never hard-code them.
 
@@ -57,9 +59,9 @@ Clients choose the text they show from `code`, never from `detail` or `title`.
 
 ```json
 {
-  "status": 403,
-  "title": "Forbidden",
-  "code": "save_limit_reached",
+  "status": 429,
+  "title": "Too Many Requests",
+  "code": "daily_search_limit_reached",
   "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
 }
 ```
@@ -72,7 +74,6 @@ Clients choose the text they show from `code`, never from `detail` or `title`.
 | 400 | `invalid_word` | The searched text is not a word of the learning language. |
 | 401 | `unauthorized` | The token is missing, invalid or expired. |
 | 403 | `user_not_registered` | The token is valid, but `GET /api/v1/me` was never called. |
-| 403 | `save_limit_reached` | The user's plan does not allow more saved words. |
 | 403 | `forbidden` | An authorization rule refuses the request. v1 has no such rule yet. |
 | 404 | `word_entry_not_found` | The word entry to save does not exist. |
 | 404 | `saved_word_not_found` | The saved word does not exist, or it belongs to another user. |
@@ -150,7 +151,6 @@ A new user gets the default learning and translation languages from the server c
   "learningLanguage": "fr",
   "translationLanguage": "en",
   "limits": {
-    "maxSavedWords": 10,
     "examplesPerWord": 2,
     "searchesPerDay": 30
   },
@@ -161,7 +161,7 @@ A new user gets the default learning and translation languages from the server c
   "createdAt": "2026-11-29T10:15:00Z"
 }
 ```
-`plan` is `standard` or `premium`. A limit is `null` when there is no limit.
+`plan` is `standard` or `premium`.
 
 Errors: 401.
 
@@ -260,7 +260,7 @@ Request:
 }
 ```
 
-Errors: 400 `validation_failed`, 401, 403 `user_not_registered`, 403 `save_limit_reached`, 404 `word_entry_not_found`, 409 `duplicate_word`.
+Errors: 400 `validation_failed`, 401, 403 `user_not_registered`, 404 `word_entry_not_found`, 409 `duplicate_word`.
 
 ### `GET /api/v1/words`
 Lists the user's saved words, newest first.
