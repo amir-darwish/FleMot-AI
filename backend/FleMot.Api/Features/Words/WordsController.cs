@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 using FleMot.Api.Shared.Auth;
 
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +12,18 @@ namespace FleMot.Api.Features.Words;
 [Route("api/v1/words")]
 public sealed class WordsController(SavedWordService savedWordService) : ControllerBase
 {
+    // The page has a maximum, because page * pageSize must fit in an int.
+    [HttpGet]
+    public async Task<ActionResult<SavedWordListResponse>> List(
+        CancellationToken cancellationToken,
+        [FromQuery, Range(1, 1_000_000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20)
+    {
+        string firebaseUid = User.GetFirebaseUid();
+        SavedWordListResponse response = await savedWordService.ListAsync(firebaseUid, page, pageSize, cancellationToken);
+        return Ok(response);
+    }
+
     [HttpPost]
     public async Task<ActionResult<SavedWordResponse>> Save(
         SaveWordRequest request,

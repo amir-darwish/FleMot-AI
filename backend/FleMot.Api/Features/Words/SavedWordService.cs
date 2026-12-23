@@ -29,6 +29,24 @@ public sealed class SavedWordService(
         return ToResponse(newSavedWord, wordEntry, user);
     }
 
+    public async Task<SavedWordListResponse> ListAsync(
+        string firebaseUid,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        User user = await userRepository.FindByFirebaseUidAsync(firebaseUid, cancellationToken)
+            ?? throw new UserNotRegisteredException();
+
+        List<SavedWord> savedWords = await savedWordRepository.ListPageAsync(user.Id, page, pageSize, cancellationToken);
+        int totalCount = await savedWordRepository.CountAsync(user.Id, cancellationToken);
+
+        List<SavedWordResponse> items = savedWords
+            .Select(savedWord => ToResponse(savedWord, savedWord.WordEntry, user))
+            .ToList();
+        return new SavedWordListResponse(items, page, pageSize, totalCount);
+    }
+
     private SavedWordResponse ToResponse(SavedWord savedWord, WordEntry entry, User user) =>
         new(
             savedWord.Id,
