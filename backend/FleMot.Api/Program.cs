@@ -79,9 +79,8 @@ builder.Services.AddOptions<PlanLimitsOptions>()
     .Bind(builder.Configuration.GetSection(PlanLimitsOptions.SectionName))
     .Validate(options => new[] { options.Standard, options.Premium }.All(limit =>
             limit.ExamplesPerWord > 0
-            && limit.MaxSavedWords is null or > 0
             && limit.SearchesPerDay > 0),
-        "Every plan needs ExamplesPerWord > 0 and SearchesPerDay > 0. MaxSavedWords must be empty or > 0.")
+        "Every plan needs ExamplesPerWord > 0 and SearchesPerDay > 0.")
     .ValidateOnStart();
 
 builder.Services.AddOptions<SearchRateLimitOptions>()
