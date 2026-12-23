@@ -135,6 +135,54 @@ namespace FleMot.Api.Infrastructure.Db.Migrations
                             t.HasCheckConstraint("ck_users_plan", "plan IN ('standard', 'premium')");
                         });
                 });
+
+            modelBuilder.Entity("FleMot.Api.Features.Words.SavedWord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("WordEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("word_entry_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saved_words");
+
+                    b.HasIndex("WordEntryId")
+                        .HasDatabaseName("ix_saved_words_word_entry_id");
+
+                    b.HasIndex("UserId", "WordEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_saved_words_user_word_entry");
+
+                    b.ToTable("saved_words", (string)null);
+                });
+
+            modelBuilder.Entity("FleMot.Api.Features.Words.SavedWord", b =>
+                {
+                    b.HasOne("FleMot.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_words_users");
+
+                    b.HasOne("FleMot.Api.Features.Search.WordEntry", null)
+                        .WithMany()
+                        .HasForeignKey("WordEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saved_words_word_entries");
+                });
 #pragma warning restore 612, 618
         }
     }
