@@ -9,6 +9,6 @@ public sealed record MeResponse(
     UsageResponse Usage,
     DateTime CreatedAt);
 
-public sealed record LimitsResponse(int? MaxSavedWords, int ExamplesPerWord, int? SearchesPerDay);
+public sealed record LimitsResponse(int ExamplesPerWord, int SearchesPerDay);
 
-public sealed record UsageResponse(int SavedWords, int SearchesToday);
+public sealed record UsageResponse(int SearchesToday);

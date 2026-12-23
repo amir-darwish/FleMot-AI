@@ -48,8 +48,7 @@ public class UsersTests(MoreLanguagesApiFactory factory) : IClassFixture<MoreLan
         Assert.Equal("standard", root.GetProperty("plan").GetString());
         Assert.Equal("fr", root.GetProperty("learningLanguage").GetString());
         Assert.Equal("en", root.GetProperty("translationLanguage").GetString());
-        Assert.Equal(10, root.GetProperty("limits").GetProperty("maxSavedWords").GetInt32());
-        Assert.Equal(0, root.GetProperty("usage").GetProperty("savedWords").GetInt32());
+        Assert.False(root.GetProperty("limits").TryGetProperty("maxSavedWords", out _));
 
         Assert.Equal(1, await CountUsersAsync());
     }

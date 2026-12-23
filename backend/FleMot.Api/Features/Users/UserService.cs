@@ -64,16 +64,14 @@ public sealed class UserService(
     private MeResponse ToResponse(User user)
     {
         PlanLimit limits = planLimitsOptions.Value.For(user.Plan);
-
-        // Saved words come in Sprint 7. Zero keeps the JSON shape stable until then.
-        UsageResponse usage = new UsageResponse(SavedWords: 0, SearchesToday: searchCounter.CountToday(user.Id));
+        UsageResponse usage = new UsageResponse(searchCounter.CountToday(user.Id));
 
         return new MeResponse(
             user.Id,
             user.Plan.ToString().ToLowerInvariant(),
             user.LearningLanguage,
             user.TranslationLanguage,
-            new LimitsResponse(limits.MaxSavedWords, limits.ExamplesPerWord, limits.SearchesPerDay),
+            new LimitsResponse(limits.ExamplesPerWord, limits.SearchesPerDay),
             usage,
             user.CreatedAt);
     }
