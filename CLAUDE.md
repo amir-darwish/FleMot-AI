@@ -45,7 +45,7 @@ All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features,
 
 ## Project
 FleMot: a French vocabulary app. The user searches a French word, Gemini generates example sentences
-with translations, and the user saves words to a personal list (standard: 10 words, premium: unlimited, more examples).
+with translations, and the user saves words to a personal list. Premium gives more searches per day and more examples.
 - Backend: ASP.NET Core (.NET 10), PostgreSQL + EF Core, Firebase Auth (JWT), Gemini API. `backend/`
   The backend is being rebuilt: see `docs/rebuild-plan.md`. The old MongoDB code was deleted (tag `legacy-mongo-api`).
 - Tests: xUnit + Testcontainers (integration). `backend/FleMot.Api.Tests/`

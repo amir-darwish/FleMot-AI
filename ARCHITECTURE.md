@@ -7,7 +7,7 @@ See `docs/rebuild-plan.md`.
 ## Bird's-eye view
 FleMot helps a learner collect vocabulary. A client (mobile or web) sends a word. The backend returns
 example sentences with translations, generated once by Gemini and then served from a shared cache.
-The learner can save words to a personal list, limited by their plan. Users sign in with Firebase;
+The learner can save words to a personal list. Users sign in with Firebase;
 the backend only checks the token. Data lives in PostgreSQL.
 
 ## Codemap

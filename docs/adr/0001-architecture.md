@@ -35,7 +35,7 @@ Five rules apply:
 2. Repositories never call `SaveChangesAsync`. The service commits once per request, through a small `IUnitOfWork` that `AppDbContext` implements.
 3. Repositories are specific, not a generic `IRepository<T>`. Each method is named for its use.
 4. Repositories return entities or lists, never `IQueryable`.
-5. Business rules are pure functions (for example `WordRules.CanSave`). They are unit-tested without a database.
+5. Business rules are pure functions (for example `SearchWordRules.IsAllowed`). They are unit-tested without a database.
 
 `IUnitOfWork`, the repository interfaces and `IExampleGenerator` each have one implementation. This is deliberate.
 They are the seams that tests replace, and they keep EF Core and Gemini out of the features.
@@ -56,7 +56,7 @@ They are the seams that tests replace, and they keep EF Core and Gemini out of t
 ## Consequences
 What gets better:
 - Each rule lives in one place, and the feature name tells you where.
-- Plan limits, such as the standard 10-word limit, are tested in milliseconds without Docker.
+- Pure rules, such as the checks on a searched word, are tested in milliseconds without Docker.
 - The writes of one request are saved together or not at all.
 
 What it costs:
@@ -66,8 +66,7 @@ What it costs:
 
 Risks we accept:
 - A single `SaveChangesAsync` does not prevent races between two requests.
-  Two parallel saves can both pass the duplicate check or the limit check.
-  A `UNIQUE` constraint on saved words stops duplicates. The race on the limit needs a stronger isolation level
-  or a row lock, which the Words sprint decides (`docs/rebuild-plan.md`).
+  Two parallel saves of the same word can both pass a duplicate check made in code.
+  A `UNIQUE` constraint on saved words stops the second one.
 - If the features grow a lot, splitting into projects may become worth it.
   Feature folders make that split easier later, because each folder already has clear dependencies.
