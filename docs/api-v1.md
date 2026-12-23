@@ -155,7 +155,6 @@ A new user gets the default learning and translation languages from the server c
     "searchesPerDay": 30
   },
   "usage": {
-    "savedWords": 7,
     "searchesToday": 3
   },
   "createdAt": "2026-11-29T10:15:00Z"
