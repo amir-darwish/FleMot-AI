@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 
 using FleMot.Api.Features.Search;
 using FleMot.Api.Features.Users;
+using FleMot.Api.Features.Words;
 using FleMot.Api.Infrastructure.Db;
 using FleMot.Api.Infrastructure.Gemini;
 using FleMot.Api.Shared.Auth;
@@ -102,12 +103,14 @@ builder.Services.AddDbContext<AppDbContext>((IServiceProvider sp, DbContextOptio
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IWordEntryRepository, WordEntryRepository>();
+builder.Services.AddScoped<ISavedWordRepository, SavedWordRepository>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<WordCorrectionCache>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<DailySearchCounter>();
 builder.Services.AddScoped<SearchService>();
+builder.Services.AddScoped<SavedWordService>();
 
 builder.Services.AddHttpClient<IExampleGenerator, GeminiExampleGenerator>((IServiceProvider sp, HttpClient client) =>
 {

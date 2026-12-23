@@ -17,5 +17,8 @@ public sealed class WordEntryRepository(AppDbContext dbContext) : IWordEntryRepo
                 && entry.TranslationLanguage == translationLanguage,
             cancellationToken);
 
+    public Task<WordEntry?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.WordEntries.SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken);
+
     public void Add(WordEntry wordEntry) => dbContext.WordEntries.Add(wordEntry);
 }

@@ -1,5 +1,6 @@
 ﻿using FleMot.Api.Features.Search;
 using FleMot.Api.Features.Users;
+using FleMot.Api.Features.Words;
 using FleMot.Api.Shared.Errors;
 using FleMot.Api.Shared.Persistence;
 
@@ -13,6 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<WordEntry> WordEntries => Set<WordEntry>();
+    public DbSet<SavedWord> SavedWords => Set<SavedWord>();
 
     // Services must not know EF Core or PostgreSQL exceptions (ADR 0003).
     async Task<int> IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
@@ -36,6 +38,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         })
         {
             throw new WordEntryAlreadyExistsException();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_saved_words_user_word_entry",
+        })
+        {
+            throw new DuplicateWordException();
         }
     }
 

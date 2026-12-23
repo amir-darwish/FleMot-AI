@@ -37,7 +37,7 @@ public class FleMotApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users, word_entries");
+        await dbContext.Database.ExecuteSqlRawAsync("TRUNCATE TABLE users, word_entries, saved_words");
     }
 
     // TestAuthHandler signs every request in with the same uid, unless the request sets TestAuthHandler.UidHeader.

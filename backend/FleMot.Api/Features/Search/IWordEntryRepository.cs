@@ -9,6 +9,8 @@ public interface IWordEntryRepository
         string translationLanguage,
         CancellationToken cancellationToken);
 
+    Task<WordEntry?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
+
     // Only tracks the entry. The service commits through IUnitOfWork (ADR 0001).
     void Add(WordEntry wordEntry);
 }

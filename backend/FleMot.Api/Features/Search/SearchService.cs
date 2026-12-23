@@ -192,13 +192,5 @@ public sealed class SearchService(
             correctedFrom,
             entry.LearningLanguage,
             entry.TranslationLanguage,
-            entry.Examples
-                .Take(exampleCount)
-                .Select(example => new ExampleResponse(
-                    example.Text,
-                    entry.LearningLanguage,
-                    example.Translation,
-                    entry.TranslationLanguage,
-                    example.Sense))
-                .ToList());
+            ExampleResponse.FromEntry(entry, exampleCount));
 }

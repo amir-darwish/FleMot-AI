@@ -21,6 +21,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             UnsupportedLanguageException or SameLanguageException or InvalidWordException => StatusCodes.Status400BadRequest,
             UserNotRegisteredException => StatusCodes.Status403Forbidden,
+            WordEntryNotFoundException => StatusCodes.Status404NotFound,
+            DuplicateWordException => StatusCodes.Status409Conflict,
             DailySearchLimitReachedException => StatusCodes.Status429TooManyRequests,
             ServiceUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
