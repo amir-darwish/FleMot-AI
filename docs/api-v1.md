@@ -267,7 +267,7 @@ Lists the user's saved words, newest first.
 Query parameters:
 | Name | Required | Meaning |
 |---|---|---|
-| `page` | no | The page number, from 1. Default 1. |
+| `page` | no | The page number, from 1 to 1000000. Default 1. |
 | `pageSize` | no | Items per page, from 1 to 100. Default 20. |
 
 200:
