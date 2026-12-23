@@ -200,7 +200,8 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 - Save:
   - one transaction through `IUnitOfWork`
   - the limit read from `PlanLimits` through `WordRules.CanSave`
-  - the race on the limit (two requests at 9 words) handled with a stronger isolation level or a row lock, decided in this sprint
+  - the race on the limit (two requests at 9 words) is accepted for now. The damage is a few extra words, with no Gemini cost.
+    A lock on the user row is added before premium is sold.
 - List with pagination. Delete gives 404 if the word is unknown or belongs to another user, so the API never reveals that an id exists.
 - Integration tests: limit, duplicate, isolation between users, delete.
 
@@ -228,6 +229,7 @@ The items moved out of Sprint 4. Their issues are planned when the VPS and the d
   - First on the device (browser `speechSynthesis`, the phone's TTS engine), at no server cost.
   - Later, server-side TTS as a premium feature: `ISpeechGenerator`, generated on first play, files cached by hash on a VPS volume served by Caddy.
 - **Quizzes** (`Features/Quizzes`): the natural place for real RAG with pgvector, e.g. "a story using my saved words".
+- **Before premium is sold:** lock the user row while saving a word, so parallel saves cannot pass the limit.
 - **Also:** English as a learning language, real premium with payments (a webhook sets `Plan`), then the Angular web app.
 
 ## Working rules during the rebuild
