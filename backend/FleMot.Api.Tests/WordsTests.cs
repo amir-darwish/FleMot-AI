@@ -25,7 +25,7 @@ public class WordsTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         Guid wordEntryId = await AddWordEntryAsync("maison");
 
         // Act
-        HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/words", new { wordEntryId });
+        HttpResponseMessage response = await SaveWordAsync(client, wordEntryId);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -48,6 +48,71 @@ public class WordsTests(FleMotApiFactory factory) : IClassFixture<FleMotApiFacto
         SavedWord savedWord = Assert.Single(await ReadSavedWordsAsync());
         Assert.Equal(savedWordId, savedWord.Id);
         Assert.Equal(wordEntryId, savedWord.WordEntryId);
+    }
+
+    [Fact]
+    public async Task SaveWord_MissingWordEntryId_ReturnsBadRequest()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/v1/words", new { });
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "validation_failed");
+    }
+
+    [Fact]
+    public async Task SaveWord_UserNotRegistered_ReturnsForbidden()
+    {
+        // Arrange
+        Guid wordEntryId = await AddWordEntryAsync("maison");
+
+        // Act
+        HttpResponseMessage response = await SaveWordAsync(factory.CreateSignedInClient(), wordEntryId);
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "user_not_registered");
+    }
+
+    [Fact]
+    public async Task SaveWord_UnknownEntry_ReturnsNotFound()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+
+        // Act
+        HttpResponseMessage response = await SaveWordAsync(client, Guid.CreateVersion7());
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "word_entry_not_found");
+    }
+
+    [Fact]
+    public async Task SaveWord_SameWordTwice_ReturnsConflictAndKeepsOneRow()
+    {
+        // Arrange
+        HttpClient client = await CreateRegisteredClientAsync();
+        Guid wordEntryId = await AddWordEntryAsync("maison");
+        (await SaveWordAsync(client, wordEntryId)).EnsureSuccessStatusCode();
+
+        // Act
+        HttpResponseMessage response = await SaveWordAsync(client, wordEntryId);
+
+        // Assert
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, "duplicate_word");
+        Assert.Single(await ReadSavedWordsAsync());
+    }
+
+    private static Task<HttpResponseMessage> SaveWordAsync(HttpClient client, Guid wordEntryId) =>
+        client.PostAsJsonAsync("/api/v1/words", new { wordEntryId });
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        using JsonDocument json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
     }
 
     private async Task<HttpClient> CreateRegisteredClientAsync()

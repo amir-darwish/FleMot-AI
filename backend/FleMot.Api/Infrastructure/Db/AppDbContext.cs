@@ -39,6 +39,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             throw new WordEntryAlreadyExistsException();
         }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_saved_words_user_word_entry",
+        })
+        {
+            throw new DuplicateWordException();
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
