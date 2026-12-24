@@ -1,8 +1,7 @@
 # Architecture
 
-This file describes the target backend. The old MongoDB code was deleted before Sprint 5 (tag `legacy-mongo-api`),
-and the new code is built feature by feature. Until Sprint 7 is done, some names below do not exist yet.
-See `docs/rebuild-plan.md`.
+This file describes the backend as it is built today. The old MongoDB code is kept at the tag `legacy-mongo-api`.
+The rebuild decisions are in `docs/rebuild-plan.md`.
 
 ## Bird's-eye view
 FleMot helps a learner collect vocabulary. A client (mobile or web) sends a word. The backend returns

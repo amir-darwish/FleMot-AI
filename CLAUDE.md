@@ -47,7 +47,7 @@ All work is tracked in GitHub: sprint = milestone, task = issue (bugs, features,
 FleMot: a French vocabulary app. The user searches a French word, Gemini generates example sentences
 with translations, and the user saves words to a personal list. Premium gives more searches per day and more examples.
 - Backend: ASP.NET Core (.NET 10), PostgreSQL + EF Core, Firebase Auth (JWT), Gemini API. `backend/`
-  The backend is being rebuilt: see `docs/rebuild-plan.md`. The old MongoDB code was deleted (tag `legacy-mongo-api`).
+  The rebuild is done: its decisions are in `docs/rebuild-plan.md`. The old MongoDB code was deleted (tag `legacy-mongo-api`).
 - Tests: xUnit + Testcontainers (integration). `backend/FleMot.Api.Tests/`
 - Mobile: React Native. `mobile-app/FleMotApp/` (not the current focus)
 - Goal: a real product on flemot.com AND a portfolio project. Code quality and security matter.
@@ -57,7 +57,6 @@ with translations, and the user saves words to a personal list. Premium gives mo
 
 ## Where to look
 - `ARCHITECTURE.md`: folders, dependency rules, request flow, invariants.
-- `ARCHITECTURE.md` describes the target design. Until the rebuild is done (Sprint 7), names in it may not exist in the code yet.
 - `docs/rebuild-plan.md`: the agreed rebuild decisions and sprints.
 - `docs/adr/`: why each decision was made. Index in `docs/adr/README.md`.
 - `docs/gotchas.md`: bugs we already paid for. Read it before touching the same area.
@@ -112,9 +111,9 @@ Before you say a task is done, check:
 - You proposed a commit message (Conventional Commits).
 
 ## Roadmap
-1. Rebuild the backend; deploy to the VPS before the MVP test release (`docs/rebuild-plan.md`)  ← CURRENT
+1. Rebuild the backend (done); deploy to the VPS before the MVP test release (Sprint 9 in `docs/rebuild-plan.md`)
 2. Improve the API and define premium features
-3. Angular web front end (I am learning Angular)
+3. Visual identity (design sprint), then the Angular web front end (I am learning Angular)  ← CURRENT
 4. Deploy on flemot.com with payments
 5. Android app: rebuild or improve
 
