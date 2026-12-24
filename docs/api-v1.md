@@ -305,7 +305,7 @@ Removes a word from the user's list. The shared word entry stays in the cache.
 
 204 with no body.
 
-Errors: 401, 403 `user_not_registered`, 404 `saved_word_not_found`.
+Errors: 400 `validation_failed` (the id is not a GUID), 401, 403 `user_not_registered`, 404 `saved_word_not_found`.
 
 ## CORS
 CORS only matters for browsers. The native mobile app is not affected.

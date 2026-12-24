@@ -7,6 +7,11 @@ public interface ISavedWordRepository
 
     Task<int> CountAsync(Guid userId, CancellationToken cancellationToken);
 
-    // Only tracks the saved word. The service commits through IUnitOfWork (ADR 0001).
+    // The user id is part of the search, so another user's word is never found.
+    Task<SavedWord?> FindAsync(Guid id, Guid userId, CancellationToken cancellationToken);
+
+    // Add and Remove only track the change. The service commits through IUnitOfWork (ADR 0001).
     void Add(SavedWord savedWord);
+
+    void Remove(SavedWord savedWord);
 }

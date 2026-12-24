@@ -38,4 +38,12 @@ public sealed class WordsController(SavedWordService savedWordService) : Control
         // Not CreatedAtAction: it needs an endpoint that reads one saved word, and v1 has none.
         return Created($"/api/v1/words/{response.Id}", response);
     }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        string firebaseUid = User.GetFirebaseUid();
+        await savedWordService.DeleteAsync(firebaseUid, id, cancellationToken);
+        return NoContent();
+    }
 }

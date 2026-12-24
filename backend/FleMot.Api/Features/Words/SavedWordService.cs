@@ -47,6 +47,17 @@ public sealed class SavedWordService(
         return new SavedWordListResponse(items, page, pageSize, totalCount);
     }
 
+    public async Task DeleteAsync(string firebaseUid, Guid savedWordId, CancellationToken cancellationToken)
+    {
+        User user = await userRepository.FindByFirebaseUidAsync(firebaseUid, cancellationToken)
+            ?? throw new UserNotRegisteredException();
+        SavedWord savedWord = await savedWordRepository.FindAsync(savedWordId, user.Id, cancellationToken)
+            ?? throw new SavedWordNotFoundException();
+
+        savedWordRepository.Remove(savedWord);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     private SavedWordResponse ToResponse(SavedWord savedWord, WordEntry entry, User user) =>
         new(
             savedWord.Id,
