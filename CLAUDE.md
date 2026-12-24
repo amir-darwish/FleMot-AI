@@ -111,7 +111,7 @@ Before you say a task is done, check:
 - You proposed a commit message (Conventional Commits).
 
 ## Roadmap
-1. Rebuild the backend (done); deploy to the VPS before the MVP test release (Sprint 9 in `docs/rebuild-plan.md`)
+1. Rebuild the backend (done); deploy to the VPS before the MVP test release (the deploy sprint in `docs/rebuild-plan.md`)
 2. Improve the API and define premium features
 3. Visual identity (design sprint), then the Angular web front end (I am learning Angular)  ← CURRENT
 4. Deploy on flemot.com with payments

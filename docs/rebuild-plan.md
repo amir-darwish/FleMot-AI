@@ -204,9 +204,9 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 
 **Sprint 8 – Cutover (done early)**
 The old code is removed before Sprint 5 instead. The mobile app stays a known break until it calls `/api/v1`.
-The sprint numbers are kept, so the documents that name Sprint 9 stay correct.
+The deploy sprint has no number, because its date depends on the MVP. Sprint 9 is the visual identity sprint (roadmap step 3 in `CLAUDE.md`).
 
-**Sprint 9 – Deploy (before the MVP test release)**
+**Deploy sprint (before the MVP test release)**
 The items moved out of Sprint 4. Their issues are planned when the VPS and the domain are bought.
 - The VPS: SSH keys only, a firewall that allows only 22, 80 and 443, Docker.
 - Caddy with HTTPS for flemot.com. The api port is no longer published. Ports are checked from outside, because Docker bypasses the firewall.
@@ -238,4 +238,4 @@ The items moved out of Sprint 4. Their issues are planned when the VPS and the d
 - `dotnet test` green locally (Docker running) and in CI.
 - The endpoint is checked by hand through Swagger (Development) and matches `docs/api-v1.md`.
 - `dotnet list package --vulnerable --include-transitive` is clean.
-- From Sprint 9 on: the feature also works on the VPS over HTTPS.
+- From the deploy sprint on: the feature also works on the VPS over HTTPS.
