@@ -49,7 +49,8 @@ with translations, and the user saves words to a personal list. Premium gives mo
 - Backend: ASP.NET Core (.NET 10), PostgreSQL + EF Core, Firebase Auth (JWT), Gemini API. `backend/`
   The rebuild is done: its decisions are in `docs/rebuild-plan.md`. The old MongoDB code was deleted (tag `legacy-mongo-api`).
 - Tests: xUnit + Testcontainers (integration). `backend/FleMot.Api.Tests/`
-- Mobile: React Native. `mobile-app/FleMotApp/` (not the current focus)
+- Web: Angular. `web/` (not created yet). Decisions: ADR 0006.
+- Mobile: no code yet. The old React Native app was deleted (tag `legacy-react-native-app`).
 - Goal: a real product on flemot.com AND a portfolio project. Code quality and security matter.
 - Languages: French is the first learning language, English will follow. New code must not assume
   the searched word is French: keep two separate concepts, the learning language (language of the word)
@@ -116,7 +117,7 @@ Before you say a task is done, check:
 2. Improve the API and define premium features
 3. Visual identity (design sprint), then the Angular web front end (I am learning Angular)  ← CURRENT
 4. Deploy on flemot.com with payments
-5. Android app: rebuild or improve
+5. Mobile app: rebuild from scratch (technology not chosen yet)
 
 ## Conventions
 - Never work on `main`. One branch per change: `chore/`, `fix/`, `feat/`, `docs/`, `ci/`, `test/`.

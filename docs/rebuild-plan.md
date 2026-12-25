@@ -14,7 +14,7 @@ Goal: a simple, consistent backend with written rules (ADRs), built by me (junio
 ## Decisions agreed
 - **Strategy:** New code goes in under `/api/v1`, one feature at a time.
   Nobody used the old API, so the old code and MongoDB are deleted before Sprint 5, in one PR. The tag `legacy-mongo-api` keeps the old code.
-  The mobile app is a known break until it calls `/api/v1`.
+  The old React Native app stopped working then. It was deleted on 2026-12-25 (tag `legacy-react-native-app`).
 - **API contract:** free to break. The API is a product contract for mobile and web, and must contain no client-specific logic.
 - **Endpoints:** Controllers, not Minimal APIs.
 - **Hosting:** a small VPS (a few euros per month) with Docker Compose. It runs the API, PostgreSQL and Caddy (reverse proxy with automatic HTTPS).
@@ -203,7 +203,7 @@ Nobody used the old API, so the old code goes now instead of in Sprint 8.
 - Integration tests: duplicate, isolation between users, delete.
 
 **Sprint 8 – Cutover (done early)**
-The old code is removed before Sprint 5 instead. The mobile app stays a known break until it calls `/api/v1`.
+The old code is removed before Sprint 5 instead. The old React Native app was deleted later, after ADR 0006.
 The deploy sprint has no number, because its date depends on the MVP. Sprint 9 is the visual identity sprint (roadmap step 3 in `CLAUDE.md`).
 
 **Deploy sprint (before the MVP test release)**
@@ -214,6 +214,8 @@ The items moved out of Sprint 4. Their issues are planned when the VPS and the d
 - Backups: a nightly `pg_dump` script with 7 days kept, the provider's server backups, and one restore test on real tables, written in `docs/runbook.md`.
 - An external uptime monitor on `/health`.
 - Each deploy runs `docker compose pull` before `docker compose up -d`. The images use major tags (`postgres:18`), so security fixes arrive only through a pull.
+- Caddy sends `/api/*` to the API first. Every other path that is not a file returns the Angular `index.html`, so a direct link to a page works.
+- `index.html` and the language files are not cached for long, because their names never change. Files with a hash in their name can be cached for a year.
 - The Google budget alert and quota cap on the Gemini key. If Gemini is called from anywhere public before this sprint, they come first.
 
 ## After the rebuild

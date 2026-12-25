@@ -15,17 +15,17 @@ The backend is an ASP.NET Core API with PostgreSQL. It replaced an earlier Mongo
 | Daily search limit per plan, rate limit per user | Works |
 | Saved words: save, list, delete | Works |
 | Angular web app, deployment, payments | Planned |
-| Android app | Built for the old API. It needs changes before it works with this one |
+| Mobile app | Planned, after the web app |
 
 The plan and its decisions are in [docs/rebuild-plan.md](docs/rebuild-plan.md).
 
-## Screenshots
+## Design
 
-These screenshots show the Android app before the backend rebuild.
+These images are the design of the website. The website is not built yet.
 
-| Word search | Generated examples | Saved vocabulary |
-| --- | --- | --- |
-| <img src="docs/screenshots/word-search.jpg" alt="French word search with approfondir entered" width="220"> | <img src="docs/screenshots/generated-examples.jpg" alt="French example sentences for approfondir with English translations" width="220"> | <img src="docs/screenshots/saved-vocabulary.jpg" alt="Saved French vocabulary list with delete controls" width="220"> |
+| Search | Saved words |
+| --- | --- |
+| <img src="docs/design/search-desktop.png" alt="Design of the search screen with two example sentences for approfondir, before and after the word is saved" width="420"> | <img src="docs/design/saved-words-desktop.png" alt="Design of the saved words screen with eight French words, their translations, and listen and delete buttons" width="420"> |
 
 ## How a search works
 
@@ -83,7 +83,6 @@ Every endpoint except `/health` needs a Firebase ID token. Call `GET /api/v1/me`
 | Services | Firebase Authentication, Gemini API |
 | Tests | xUnit, Moq, Testcontainers |
 | Delivery | Docker, GitHub Actions |
-| Mobile (old API) | React Native, TypeScript |
 
 ## Run the backend
 
@@ -139,10 +138,6 @@ dotnet test
 ```
 
 The tests cover the endpoints with their error codes, and the business rules. They use a fake example generator, so they need no Gemini key and cost nothing.
-
-## Mobile app
-
-The Android app is in [mobile-app/FleMotApp](mobile-app/FleMotApp/README.md). It does not work with the current API yet.
 
 ## License
 

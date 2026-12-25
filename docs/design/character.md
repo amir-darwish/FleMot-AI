@@ -54,7 +54,7 @@ Use an existing pose first, with its motion. Add a new one only when all three a
 - One Mo moves at a time on a screen.
 - When the device asks for reduced motion, Mo is still. The still drawing must be enough to understand the screen.
 - On the website, Mo is inline SVG, because CSS cannot reach the parts of an `<img>`.
-- The mobile app uses the same files. Its motion is written again with the same durations, because React Native has no CSS.
+- A future mobile app uses the same files and the same durations.
 
 ## Check before you commit
 1. Compare the new file with `mo-hello.svg`: same body path, same order of parts, same line widths.
