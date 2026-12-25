@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 220 220" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="mo-figure">
+<g class="mo-legs"><path d="M80 156C76 168 66 166 60 176L50 170M120 156C124 168 134 166 140 176L150 170" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-left"><path d="M38 98C22 88 16 70 22 54" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-right"><path d="M162 98C178 88 184 70 178 54" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-body"><path d="M100 48C141 48 166 71 166 106C166 142 140 161 100 161C60 161 34 142 34 106C34 71 59 48 100 48Z" fill="#5BC8FF"/></g>
+<g class="mo-eyes"><path d="M62 98C66 80 88 80 92 98M108 98C112 80 134 80 138 98" stroke="#08080A" stroke-width="7"/></g>
+<g class="mo-mouth"><path d="M80 114H120C120 136 111 146 100 146C89 146 80 136 80 114Z" fill="#08080A"/><path d="M88 138C92 129 108 129 112 138C109 143 105 146 100 146C95 146 91 143 88 138Z" fill="#FFB3C7"/></g>
+<g class="mo-accent"><path d="M80 32L100 14L120 32" stroke="currentColor" stroke-width="10"/></g>
+<g class="mo-prop"><path d="M12 34L4 26M30 30L29 18M188 34L196 26M170 30L171 18" stroke="#FFD84D" stroke-width="6"/></g>
+</g>
+</svg>

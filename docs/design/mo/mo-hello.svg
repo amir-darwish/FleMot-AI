@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 220 220" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="mo-figure">
+<g class="mo-legs"><path d="M82 156C82 168 83 176 81 186L69 187M118 156C118 168 117 176 119 186L131 187" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-left"><path d="M37 116C22 118 16 130 21 142" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-right"><path d="M163 112C178 106 184 92 178 80" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-body"><path d="M100 48C141 48 166 71 166 106C166 142 140 161 100 161C60 161 34 142 34 106C34 71 59 48 100 48Z" fill="#5BC8FF"/></g>
+<g class="mo-eyes"><g fill="#FFFFFF"><circle cx="80" cy="95" r="22"/><circle cx="122" cy="95" r="22"/></g><g class="mo-pupils"><g fill="#08080A"><circle cx="85" cy="93" r="11.4"/><circle cx="127" cy="93" r="11.4"/></g><g fill="#FFFFFF"><circle cx="89" cy="88.6" r="3.3"/><circle cx="131" cy="88.6" r="3.3"/></g></g></g>
+<g class="mo-mouth"><path d="M88 132C94 140 107 140 113 131" stroke="#08080A" stroke-width="6"/></g>
+<g class="mo-accent"><path d="M92 32L110 16" stroke="currentColor" stroke-width="10"/></g>
+</g>
+</svg>
