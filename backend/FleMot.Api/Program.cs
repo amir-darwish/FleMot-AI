@@ -141,16 +141,6 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
     });
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend", policy =>
-    {
-        policy.WithOrigins("http://localhost:8081", "http://10.0.2.2:8081")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
-});
-
 builder.Services.AddRateLimiter(options =>
 {
     // The default is 503, which would tell the client that the server is down.
@@ -233,7 +223,6 @@ if (app.Environment.IsDevelopment())
 
 
 app.UseRouting();
-app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 // After authorization: the limiter counts per user, so it needs a signed-in user.
