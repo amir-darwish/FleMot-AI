@@ -1,6 +1,6 @@
 # FleMot API v1
 
-This is the contract between the backend and every client (the React Native app and the Angular web app).
+This is the contract between the backend and every client (the Angular web app, and later a mobile app).
 The API contains no client-specific logic. Error handling follows ADR 0003.
 
 ## General rules
