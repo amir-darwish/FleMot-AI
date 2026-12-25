@@ -11,6 +11,7 @@ Contrast is the lowest value on the background and on the surface, rounded down.
 | Text | `#08080A` | `#FFFFFF` | 18.0 / 17.8 |
 | Muted text | `#55555E` | `#A9A9B2` | 6.6 / 7.6 |
 | Link | `#0A6496` | `#5BC8FF` | 5.7 / 9.4 |
+| Keyboard focus outline (3 px) | `#0A6496` | `#5BC8FF` | 5.7 / 9.4 |
 | Success | `#0F7A48` | `#5FE0A0` | 4.8 / 10.7 |
 | Error | `#B9301F` | `#FF6B5E` | 5.3 / 6.3 |
 | Field border | `#6F808B` | `#7C7C88` | 3.6 / 4.3 |
@@ -22,6 +23,7 @@ Some colors always come as a pair, with the text color that goes on them:
 |---|---|---|---|
 | Primary (Mo, search button, highlight) | `#5BC8FF` + `#08080A` | same | 10.6 |
 | Main action (save button) | `#08080A` + `#FFFFFF` | `#5BC8FF` + `#08080A` | 20.0 / 10.6 |
+| Delete button | `#B9301F` + `#FFFFFF` | `#FF6B5E` + `#08080A` | 5.9 / 7.1 |
 | Mo's bubble | `#FFD84D` + `#08080A` | same | 14.4 |
 | Sense label | `#DDF1FD` + `#0A4F78` | `#34343C` + `#FFFFFF` | 7.5 / 12.3 |
 
@@ -45,10 +47,11 @@ Checked: French accents and œ, German, Spanish, Arabic and Dari letters.
 | Title, sentence on desktop | 24 / 36 px |
 | Searched word | 32 / 40 px |
 
-A searched word longer than 13 letters uses 24 px. If it still does not fit, it wraps.
+A searched word longer than 11 letters uses 24 px. If it still does not fit, it wraps.
+Shorter words use `clamp(1.5rem, 9vw, 2rem)`, so they still fit when the user enlarges the text.
 In CSS, sizes are written in `rem`, so they follow the browser's text size setting.
 
 ## Spacing and shape
 - Spacing: 4, 8, 12, 16, 24, 32, 48 px.
 - Corners: 8 px for the highlight, 24 px for cards, fully round for buttons and fields.
-- Main buttons and fields are 56 px high. Nothing tappable is smaller than 44 px.
+- Main buttons and fields are at least 56 px high (`min-height`). Nothing tappable is smaller than 44 px.
