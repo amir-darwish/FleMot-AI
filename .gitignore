@@ -34,7 +34,7 @@ Thumbs.db
 # Dossier de publication
 [Pp]ublish/
 
-# --- Frontend : React Native / Node.js ---
+# --- Frontend : Angular / Node.js ---
 # Le dossier des dépendances (TRÈS important de l'ignorer)
 node_modules/
 
@@ -43,13 +43,4 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Dossiers de build natifs
-# Android
-/mobile-app/android/app/build/
-/mobile-app/android/.gradle/
-# iOS
-/mobile-app/ios/build/
-
-# Cache du bundler (Metro)
-.metro-cache/
 /.env.prod
