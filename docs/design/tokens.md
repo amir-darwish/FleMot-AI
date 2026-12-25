@@ -46,6 +46,7 @@ Checked: French accents and œ, German, Spanish, Arabic and Dari letters.
 | Button, field, sentence on phone | 18 / 28 px |
 | Title, sentence on desktop | 24 / 36 px |
 | Searched word | 32 / 40 px |
+| Welcome title | 32 / 40 px, 48 / 56 px on desktop |
 
 A searched word longer than 11 letters uses 24 px. If it still does not fit, it wraps.
 Shorter words use `clamp(1.5rem, 9vw, 2rem)`, so they still fit when the user enlarges the text.
@@ -55,3 +56,8 @@ In CSS, sizes are written in `rem`, so they follow the browser's text size setti
 - Spacing: 4, 8, 12, 16, 24, 32, 48 px.
 - Corners: 8 px for the highlight, 24 px for cards, fully round for buttons and fields.
 - Main buttons and fields are at least 56 px high (`min-height`). Nothing tappable is smaller than 44 px.
+
+## Layout and icons
+- The content is at most 1120 px wide. Forms, settings and the first search are at most 640 px wide.
+- There is one breakpoint, 900 px. Below it: one column, navigation at the bottom. From it: two columns, navigation at the top.
+- Icons come from Lucide only (ISC license).

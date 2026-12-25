@@ -1,0 +1,22 @@
+/* Moves only transform and opacity. Without this file, Mo is still complete. */
+@media (prefers-reduced-motion: no-preference) {
+  .mo-figure, .mo-pupils, .mo-arm-right, .mo-prop { transform-box: view-box; transform-origin: 100px 161px; }
+  .mo-arm-right { transform-origin: 163px 112px; }
+
+  [data-pose="hello"] .mo-arm-right { animation: mo-wave .6s ease-in-out 2; }
+  [data-pose="found"] .mo-figure { animation: mo-jump .5s ease-out 1; }
+  [data-pose="retry"] .mo-prop { animation: mo-nudge .5s ease-in-out 2; }
+  [data-pose="sleep"] .mo-prop { animation: mo-float 1.6s ease-in-out 3; }
+  [data-pose="empty"] .mo-prop { animation: mo-nudge .8s ease-in-out 2; }
+  [data-pose="read"] .mo-pupils { animation: mo-look 1.2s ease-in-out 2; }
+
+  /* The only two loops. They last as long as the search or the sound. */
+  [data-pose="search"] .mo-figure { animation: mo-sway 1.2s ease-in-out infinite; }
+  [data-pose="listen"][data-playing] .mo-figure { animation: mo-sway .8s ease-in-out infinite; }
+}
+@keyframes mo-wave { 50% { transform: rotate(18deg); } }
+@keyframes mo-jump { 40% { transform: translateY(-14px); } 75% { transform: scale(1.04, .96); } }
+@keyframes mo-nudge { 50% { transform: translateY(-5px); } }
+@keyframes mo-float { 50% { transform: translateY(-6px); opacity: .5; } }
+@keyframes mo-look { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes mo-sway { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }

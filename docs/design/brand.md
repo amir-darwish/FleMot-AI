@@ -25,17 +25,19 @@ The screen must be clear without reading it.
 The character is called Mo. In French, "mot" (word) is pronounced the same way.
 Mo is the "o" in the logo and the only character, for every learning language.
 The accent marks are part of Mo's style. Users never need to know them to understand a screen.
-Mo has six poses. Any other situation uses a plain message with a next step.
+Mo has eight poses. Any other situation uses a plain message with a next step.
 
 ## Signature look
-The searched word is always highlighted in Mo's blue inside its sentence. The tagline uses the same highlight.
+The searched word is highlighted in Mo's blue inside its sentence. The tagline uses the same highlight.
+The app looks for the whole word and ignores capital letters.
+If the word is not in the sentence, the sentence has no highlight.
 The sentence is larger and darker than its translation.
 Day mode is the default. Night mode is an option the user turns on.
 
 ## Motion
 Motion explains what happened: searching, found, saved. It is never only decoration.
 It never delays the user: every animation can be interrupted, and the text is readable within a second.
-Mo celebrates only when a word is saved.
+Mo celebrates only when a word is saved or an answer is correct.
 When the device asks for reduced motion, nothing moves.
 
 ## Reference apps

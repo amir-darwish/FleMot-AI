@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 220 220" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="mo-figure">
+<g class="mo-legs"><path d="M82 156C82 168 83 176 81 186L69 187M118 156C118 168 117 176 119 186L131 187" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-left"><path d="M37 116C22 118 16 130 21 142" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-arm-right"><path d="M162 128C182 132 190 116 176 108" stroke="currentColor" stroke-width="7"/></g>
+<g class="mo-body"><path d="M100 48C141 48 166 71 166 106C166 142 140 161 100 161C60 161 34 142 34 106C34 71 59 48 100 48Z" fill="#5BC8FF"/></g>
+<g class="mo-eyes"><g fill="#FFFFFF"><circle cx="80" cy="95" r="22"/><circle cx="122" cy="95" r="22"/></g><g class="mo-pupils"><g fill="#08080A"><circle cx="87" cy="89" r="11.4"/><circle cx="129" cy="89" r="11.4"/></g><g fill="#FFFFFF"><circle cx="91" cy="84.6" r="3.3"/><circle cx="133" cy="84.6" r="3.3"/></g></g></g>
+<g class="mo-mouth"><path d="M91 133C96 138 105 138 110 133" stroke="#08080A" stroke-width="6"/></g>
+<g class="mo-accent"><path d="M92 26L110 10" stroke="currentColor" stroke-width="10"/></g>
+<g class="mo-prop"><path d="M34 92C36 58 64 41 100 41C136 41 164 58 166 92" stroke="#FFD84D" stroke-width="8"/><rect x="22" y="84" width="22" height="42" rx="11" fill="#FFD84D"/><rect x="156" y="84" width="22" height="42" rx="11" fill="#FFD84D"/></g>
+</g>
+</svg>

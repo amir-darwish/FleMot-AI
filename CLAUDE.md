@@ -60,6 +60,7 @@ with translations, and the user saves words to a personal list. Premium gives mo
 - `docs/rebuild-plan.md`: the agreed rebuild decisions and sprints.
 - `docs/adr/`: why each decision was made. Index in `docs/adr/README.md`.
 - `docs/gotchas.md`: bugs we already paid for. Read it before touching the same area.
+- `docs/design/character.md`: how to draw and animate Mo. Read it before touching Mo.
 
 ## Code style
 - Layers: Controllers → Services → Repositories, inside feature folders. Controllers stay thin (HTTP only),
