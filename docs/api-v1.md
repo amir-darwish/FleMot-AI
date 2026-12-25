@@ -308,16 +308,6 @@ Removes a word from the user's list. The shared word entry stays in the cache.
 
 Errors: 400 `validation_failed` (the id is not a GUID), 401, 403 `user_not_registered`, 404 `saved_word_not_found`.
 
-## CORS
-CORS only matters for browsers. The native mobile app is not affected.
-The allowed origins come from the `Cors:AllowedOrigins` config, so a new origin needs no code change.
-
-| Environment | Origins |
-|---|---|
-| Production | `https://flemot.com` |
-| Development | `http://localhost:4200` (Angular) |
-
-Only the methods `GET`, `POST`, `PUT` and `DELETE` and the headers `Authorization` and `Content-Type` are allowed.
-
-A browser hides most response headers from JavaScript unless the server exposes them.
-The API exposes `Retry-After` and `Location` (`Access-Control-Expose-Headers`), so a web client can read the wait time and the new word's URL.
+## Web clients
+The website and the API share one address, so the API has no CORS settings.
+In development, the Angular dev server forwards `/api` to the API.
