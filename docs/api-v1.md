@@ -46,7 +46,8 @@ A search that the client cancels while the example generator works still counts.
 The day starts at midnight UTC.
 After the limit is reached, a word already searched today still returns 200.
 New words and new spelling mistakes get 429 `daily_search_limit_reached`.
-So a client keeps the search bar open and shows the premium offer only on that error, and only to a standard user.
+So a client keeps the search bar open and shows the limit message only on that error.
+It adds a premium offer only when payments exist, and only for a standard user.
 The premium limit is a fair-use limit against scripts, not a feature. A premium user who reaches it sees "come back tomorrow".
 
 **Versioning.** Adding an endpoint or a response field is not a breaking change. Clients must ignore unknown fields.
@@ -79,7 +80,7 @@ Clients choose the text they show from `code`, never from `detail` or `title`.
 | 404 | `saved_word_not_found` | The saved word does not exist, or it belongs to another user. |
 | 409 | `duplicate_word` | The user already saved this word. |
 | 429 | `rate_limited` | Too many requests in a short time. |
-| 429 | `daily_search_limit_reached` | The user's plan allows no more searches today. Clients show the premium offer to a standard user. |
+| 429 | `daily_search_limit_reached` | The user's plan allows no more searches today. |
 | 500 | `internal_error` | An unexpected error. Only the `traceId` helps to find it in the logs. |
 | 503 | `service_unavailable` | The example generator is down or too slow. |
 
