@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  max-width: 70rem;
+  margin-inline: auto;
+  padding: var(--space-16);
+}
+
+header {
+  margin-block-end: var(--space-16);
+}
+
+header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

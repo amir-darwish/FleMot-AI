@@ -1,0 +1,98 @@
+:host {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+app-mo {
+  width: 104px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 var(--text-welcome) var(--font-family);
+}
+
+mark {
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-highlight);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.intro,
+.note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* On a phone, the links come last, close to the thumb. */
+.actions {
+  display: grid;
+  gap: var(--space-12);
+  order: 1;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding-inline: var(--space-24);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font: 700 var(--text-control) var(--font-family);
+  text-align: center;
+  text-decoration: none;
+}
+
+.button.main {
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+/* Phone: Mo sits next to the title. In em, so large text goes back to one column. */
+@media (min-width: 22em) and (max-width: 899px) {
+  :host {
+    grid-template-columns: 1fr auto;
+    column-gap: var(--space-8);
+  }
+
+  app-mo {
+    grid-area: 1 / 2;
+  }
+
+  h1 {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+
+  .intro,
+  .note,
+  .actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 900px) {
+  :host {
+    padding-block: var(--space-48);
+  }
+
+  app-mo {
+    width: 168px;
+  }
+
+  h1 {
+    font: 700 var(--text-welcome-desktop) var(--font-family);
+  }
+
+  .actions {
+    grid-auto-flow: column;
+    justify-content: start;
+    order: 0;
+  }
+}

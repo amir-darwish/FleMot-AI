@@ -1,0 +1,68 @@
+/* The values come from docs/design/tokens.md. Change them there first. */
+:root {
+  color-scheme: light;
+
+  --color-background: #edf4f8;
+  --color-surface: #ffffff;
+  --color-text: #08080a;
+  --color-muted: #55555e;
+  --color-link: #0a6496;
+  --color-focus: #0a6496;
+  --color-success: #0f7a48;
+  --color-error: #b9301f;
+  --color-field-border: #6f808b;
+  --color-line: #c9d6de;
+
+  --color-primary: #5bc8ff;
+  --color-on-primary: #08080a;
+  --color-action: #08080a;
+  --color-on-action: #ffffff;
+  --color-delete: #b9301f;
+  --color-on-delete: #ffffff;
+  --color-bubble: #ffd84d;
+  --color-on-bubble: #08080a;
+  --color-label: #ddf1fd;
+  --color-on-label: #0a4f78;
+
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+
+  --radius-highlight: 8px;
+  --radius-card: 24px;
+  --radius-full: 999px;
+
+  /* Size and line height, for the CSS "font" property. */
+  --text-small: 0.875rem / 1.25rem;
+  --text-body: 1rem / 1.5rem;
+  --text-control: 1.125rem / 1.75rem;
+  --text-title: 1.5rem / 2.25rem;
+  --text-welcome: 2rem / 2.5rem;
+  --text-welcome-desktop: 3rem / 3.5rem;
+}
+
+[data-theme='night'] {
+  color-scheme: dark;
+
+  --color-background: #08080a;
+  --color-surface: #17171b;
+  --color-text: #ffffff;
+  --color-muted: #a9a9b2;
+  --color-link: #5bc8ff;
+  --color-focus: #5bc8ff;
+  --color-success: #5fe0a0;
+  --color-error: #ff6b5e;
+  --color-field-border: #7c7c88;
+  --color-line: #34343c;
+
+  --color-action: #5bc8ff;
+  --color-on-action: #08080a;
+  --color-delete: #ff6b5e;
+  --color-on-delete: #08080a;
+  --color-label: #34343c;
+  --color-on-label: #ffffff;
+}

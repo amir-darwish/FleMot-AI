@@ -1,1 +1,25 @@
-/* You can add global styles to this file, and also import other style files */
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/700.css';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --font-family: 'Figtree', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: 400 var(--text-body) var(--font-family);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
