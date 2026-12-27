@@ -128,7 +128,27 @@ curl.exe http://127.0.0.1:8080/health
 
 This option uses the Firebase project ID from `backend/FleMot.Api/appsettings.json`. Change it there to use your own project.
 
-## Tests
+## Run the website
+
+The website is an Angular app in `web/`. You need Node.js 24 (24.15 or later).
+
+First start the API with option A above. Then, in a second terminal at the repository root:
+
+```powershell
+cd web
+npm ci
+npm start
+```
+
+The site is at `http://localhost:4200`. The development server sends every `/api` call to the API on port 5081, so the browser sees one address.
+
+To run the website tests once:
+
+```powershell
+npm test -- --watch=false
+```
+
+## Backend tests
 
 Docker Desktop must be running.
 
