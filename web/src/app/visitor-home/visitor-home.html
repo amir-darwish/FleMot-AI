@@ -1,0 +1,16 @@
+<app-mo />
+
+<h1>
+  {{ texts.get('visitorHome.titleBefore') }}
+  <mark>{{ texts.get('visitorHome.titleWord') }}</mark>
+  {{ texts.get('visitorHome.titleAfter') }}
+</h1>
+
+<p class="intro">{{ texts.get('visitorHome.intro') }}</p>
+
+<div class="actions">
+  <a class="button main" routerLink="/sign-up">{{ texts.get('visitorHome.signUp') }}</a>
+  <a class="button" routerLink="/sign-in">{{ texts.get('visitorHome.signIn') }}</a>
+</div>
+
+<p class="note">{{ texts.get('visitorHome.note') }}</p>
