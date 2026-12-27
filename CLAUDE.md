@@ -49,7 +49,7 @@ with translations, and the user saves words to a personal list. Premium gives mo
 - Backend: ASP.NET Core (.NET 10), PostgreSQL + EF Core, Firebase Auth (JWT), Gemini API. `backend/`
   The rebuild is done: its decisions are in `docs/rebuild-plan.md`. The old MongoDB code was deleted (tag `legacy-mongo-api`).
 - Tests: xUnit + Testcontainers (integration). `backend/FleMot.Api.Tests/`
-- Web: Angular. `web/` (not created yet). Decisions: ADR 0006.
+- Web: Angular 22. `web/`. Decisions: ADR 0006.
 - Mobile: no code yet. The old React Native app was deleted (tag `legacy-react-native-app`).
 - Goal: a real product on flemot.com AND a portfolio project. Code quality and security matter.
 - Languages: French is the first learning language, English will follow. New code must not assume
@@ -102,6 +102,12 @@ Always propose a doc update. Do not write it unless I ask.
 - Build: `dotnet build`
 - Test: `dotnet test` (Docker Desktop must be running)
 - Vulnerable packages: `dotnet list package --vulnerable --include-transitive`
+
+## Web commands (run from `web/`)
+- Start: `npm start` (the API must run on port 5081)
+- Build: `npm run build`
+- Test: `npm test -- --watch=false`
+- Vulnerable packages: `npm audit`
 
 ## Completion checklist
 Before you say a task is done, check:
