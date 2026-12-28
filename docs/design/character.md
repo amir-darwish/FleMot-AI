@@ -52,6 +52,7 @@ Use an existing pose first, with its motion. Add a new one only when all three a
 - `mo.css` finds the pose with `data-pose="hello"` on the inline SVG. For `listen`, add `data-playing` while the sound plays.
 - A motion stops within 5 seconds. Only `search` and `listen` repeat, and only while the search or the sound is running.
 - One Mo moves at a time on a screen.
+- One exception: on the visitor home, the pupils follow the pointer or the last tap. They move only when the user moves, and they stay still when the device asks for reduced motion.
 - When the device asks for reduced motion, Mo is still. The still drawing must be enough to understand the screen.
 - On the website, Mo is inline SVG, because CSS cannot reach the parts of an `<img>`.
 - A future mobile app uses the same files and the same durations.
