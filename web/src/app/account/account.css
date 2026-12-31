@@ -1,0 +1,53 @@
+:host {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+app-mo {
+  width: 104px;
+}
+
+h1 {
+  margin: 0;
+  font: 700 var(--text-title) var(--font-family);
+}
+
+.intro,
+.error {
+  margin: 0;
+}
+
+.intro {
+  color: var(--color-muted);
+}
+
+.error {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  min-height: 3.5rem;
+  padding-inline: var(--space-24);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: 700 var(--text-control) var(--font-family);
+  cursor: pointer;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 2.75rem;
+  color: var(--color-link);
+  font-weight: 700;
+}

@@ -1,0 +1,25 @@
+<app-mo />
+
+@if (isNewAccount()) {
+  <h1>{{ texts.get('account.signUpTitle') }}</h1>
+  <p class="intro">{{ texts.get('account.signUpIntro') }}</p>
+} @else {
+  <h1>{{ texts.get('account.signInTitle') }}</h1>
+}
+
+@if (auth.sessionEnded()) {
+  <p class="error" role="alert">{{ texts.get('account.sessionEnded') }}</p>
+} @else if (failed()) {
+  <p class="error" role="alert">{{ texts.get('account.failed') }}</p>
+}
+
+<button class="button" type="button" (click)="continueWithGoogle()">
+  <img src="google.svg" alt="" width="20" height="20" />
+  {{ texts.get('account.google') }}
+</button>
+
+@if (isNewAccount()) {
+  <a class="link" routerLink="/sign-in">{{ texts.get('account.goToSignIn') }}</a>
+} @else {
+  <a class="link" routerLink="/sign-up">{{ texts.get('account.goToSignUp') }}</a>
+}

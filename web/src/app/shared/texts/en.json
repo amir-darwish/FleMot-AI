@@ -5,5 +5,15 @@
   "visitorHome.intro": "Type a French word. See it in example sentences, with the translation.",
   "visitorHome.signUp": "Create a free account",
   "visitorHome.signIn": "I already have an account",
-  "visitorHome.note": "You need a free account to search your own words."
+  "visitorHome.note": "You need a free account to search your own words.",
+  "account.signUpTitle": "Create your account",
+  "account.signUpIntro": "It is free. Your words stay saved.",
+  "account.signInTitle": "Sign in",
+  "account.google": "Continue with Google",
+  "account.goToSignIn": "I already have an account",
+  "account.goToSignUp": "Create an account",
+  "account.sessionEnded": "Your session has ended. Please sign in again.",
+  "account.failed": "We could not sign you in. Please try again.",
+  "search.title": "Which word did you meet today?",
+  "search.signOut": "Sign out"
 }
