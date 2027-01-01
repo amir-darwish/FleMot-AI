@@ -1,4 +1,4 @@
-import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap } from 'rxjs';
@@ -15,8 +15,8 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
 
   return from(auth.getToken()).pipe(
     switchMap((token) => next(withToken(request, token))),
-    catchError(async (error) => {
-      if (error.status === 401) {
+    catchError(async (error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
         await auth.endSession();
         await router.navigateByUrl('/sign-in');
       }
