@@ -1,0 +1,21 @@
+/* Copied from docs/design/mo/mo.css, with only the search pose. */
+:host {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mo-figure {
+    transform-box: view-box;
+    transform-origin: 100px 161px;
+    animation: mo-sway 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes mo-sway {
+  25% {
+    transform: rotate(-3deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}

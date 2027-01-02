@@ -1,3 +1,79 @@
-<h1>{{ texts.get('search.title') }}</h1>
+@if (!loading() && !failed() && !result()) {
+  <app-mo />
+  <h1 class="title">{{ texts.get('search.title') }}</h1>
+}
 
-<button class="button" type="button" (click)="signOut()">{{ texts.get('search.signOut') }}</button>
+<form (submit)="$event.preventDefault(); search(field.value)">
+  <input
+    #field
+    type="search"
+    required
+    maxlength="50"
+    pattern="[ '’\-]*\p{L}[\p{L}\p{M} '’\-]*"
+    [title]="texts.get('search.fieldHint')"
+    [placeholder]="texts.get('search.field')"
+    [attr.aria-label]="texts.get('search.field')"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+  />
+  <button type="submit" [attr.aria-label]="texts.get('search.submit')">
+    <!-- Lucide "search" icon, ISC license. -->
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+    </svg>
+  </button>
+</form>
+
+@if (loading()) {
+  <app-mo-search />
+  <div role="status">
+    <p class="loading">{{ texts.get('search.loading') }}</p>
+    <p class="muted">{{ texts.get('search.loadingNote') }}</p>
+  </div>
+} @else if (failed()) {
+  <p class="error" role="alert">{{ texts.get('search.failed') }}</p>
+} @else if (result(); as found) {
+  <section class="result">
+    <header>
+      @if (found.correctedFrom) {
+        <p class="muted">{{ texts.get('search.youTyped') }} {{ found.correctedFrom }}</p>
+      }
+      <h1
+        class="searched-word"
+        [class.long]="found.word.length > 11"
+        [lang]="found.learningLanguage"
+        dir="auto"
+      >
+        {{ found.word }}
+      </h1>
+      @if (sharedSense()) {
+        <p class="sense">{{ sharedSense() }}</p>
+      }
+    </header>
+
+    <div class="examples">
+      @for (example of found.examples; track $index) {
+        <article>
+          @if (!sharedSense()) {
+            <p class="label">{{ example.sense }}</p>
+          }
+          <p class="sentence" [lang]="example.textLanguage" dir="auto">
+            @for (part of splitAroundWord(example.text, found.word); track $index) {
+              <span [class.word]="$odd">{{ part }}</span>
+            }
+          </p>
+          <p class="muted" [lang]="example.translationLanguage" dir="auto">
+            {{ example.translation }}
+          </p>
+        </article>
+      }
+      <p class="note muted">{{ texts.get('search.aiNote') }}</p>
+    </div>
+  </section>
+}
+
+<button class="sign-out" type="button" (click)="signOut()">
+  {{ texts.get('search.signOut') }}
+</button>

@@ -15,5 +15,13 @@
   "account.sessionEnded": "Your session has ended. Please sign in again.",
   "account.failed": "We could not sign you in. Please try again.",
   "search.title": "Which word did you meet today?",
+  "search.field": "Type a word",
+  "search.fieldHint": "Use only letters, spaces, hyphens and apostrophes.",
+  "search.submit": "Search",
+  "search.loading": "Looking for example sentences…",
+  "search.loadingNote": "A new word can take a few seconds.",
+  "search.failed": "We could not finish this search.",
+  "search.youTyped": "You typed:",
+  "search.aiNote": "Examples are written by AI. They can contain mistakes.",
   "search.signOut": "Sign out"
 }

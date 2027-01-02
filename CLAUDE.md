@@ -69,6 +69,10 @@ with translations, and the user saves words to a personal list. Premium gives mo
 - Errors: Services throw domain exceptions; one global handler maps them to ProblemDetails.
 - Async all the way: no `.Result` or `.Wait()`.
 - Nullable is enabled: treat nullable warnings as bugs.
+- Every interface, type, enum and record has its own file, in the backend and in the web.
+  The file has the name of its type and stays inside its feature.
+  In `web/`, these files go in `interfaces/`, `types/` or `enums/`.
+  Exception: a private type nested in the only class that uses it stays there.
 - Comments in English, only to explain WHY, never WHAT.
 - Tests cover the main features only: endpoints (success path and each error code) and business rules.
   Small fixes, startup checks and config need no new test. Existing tests must stay green.

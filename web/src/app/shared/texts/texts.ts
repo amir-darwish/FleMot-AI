@@ -1,7 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import en from './en.json';
-
-export type TextKey = keyof typeof en;
+import { TextKey } from './types/text-key';
 
 @Injectable({ providedIn: 'root' })
 export class Texts {
