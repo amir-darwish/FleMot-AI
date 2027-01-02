@@ -45,6 +45,11 @@ export class Search {
     }
   }
 
+  /** Every odd part is the word itself. */
+  protected splitAroundWord(sentence: string, word: string): string[] {
+    return sentence.split(new RegExp(`(?<!\\p{L})(${word})(?!\\p{L})`, 'giu'));
+  }
+
   protected async signOut(): Promise<void> {
     await this.auth.signOut();
     await this.router.navigateByUrl('/');

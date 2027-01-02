@@ -10,6 +10,13 @@ h1 {
   font: 700 var(--text-welcome) var(--font-family);
 }
 
+.word {
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-highlight);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 .button {
   min-height: 3.5rem;
   padding-inline: var(--space-24);

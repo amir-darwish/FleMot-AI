@@ -36,7 +36,11 @@
         @if (!sharedSense()) {
           <p>{{ example.sense }}</p>
         }
-        <p [lang]="example.textLanguage" dir="auto">{{ example.text }}</p>
+        <p [lang]="example.textLanguage" dir="auto">
+          @for (part of splitAroundWord(example.text, found.word); track $index) {
+            <span [class.word]="$odd">{{ part }}</span>
+          }
+        </p>
         <p [lang]="example.translationLanguage" dir="auto">{{ example.translation }}</p>
       </article>
     }
