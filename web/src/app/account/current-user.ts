@@ -1,17 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-
-// GET /api/v1/me in docs/api-v1.md.
-export interface UserProfile {
-  id: string;
-  plan: 'standard' | 'premium';
-  learningLanguage: string;
-  translationLanguage: string;
-  limits: { examplesPerWord: number; searchesPerDay: number };
-  usage: { searchesToday: number };
-  createdAt: string;
-}
+import { UserProfile } from './interfaces/user-profile';
 
 @Injectable({ providedIn: 'root' })
 export class CurrentUser {
