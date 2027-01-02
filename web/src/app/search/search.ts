@@ -1,12 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../shared/auth/auth';
+import { Mo } from '../shared/mo/mo';
+import { MoSearch } from '../shared/mo/mo-search';
 import { Texts } from '../shared/texts/texts';
 import { SearchResult } from './interfaces/search-result';
 import { WordSearch } from './word-search';
 
 @Component({
   selector: 'app-search',
+  imports: [Mo, MoSearch],
   templateUrl: './search.html',
   styleUrl: './search.css',
 })

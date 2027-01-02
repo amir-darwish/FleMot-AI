@@ -19,6 +19,7 @@
   "search.fieldHint": "Use only letters, spaces, hyphens and apostrophes.",
   "search.submit": "Search",
   "search.loading": "Looking for example sentences…",
+  "search.loadingNote": "A new word can take a few seconds.",
   "search.failed": "We could not finish this search.",
   "search.youTyped": "You typed:",
   "search.aiNote": "Examples are written by AI. They can contain mistakes.",
