@@ -1,3 +1,48 @@
 <h1>{{ texts.get('search.title') }}</h1>
 
+<form (submit)="$event.preventDefault(); search(field.value)">
+  <label for="word">{{ texts.get('search.field') }}</label>
+  <input
+    #field
+    id="word"
+    type="search"
+    required
+    maxlength="50"
+    pattern="[ '’\-]*\p{L}[\p{L}\p{M} '’\-]*"
+    [title]="texts.get('search.fieldHint')"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+  />
+  <button type="submit">{{ texts.get('search.submit') }}</button>
+</form>
+
+@if (loading()) {
+  <p role="status">{{ texts.get('search.loading') }}</p>
+} @else if (failed()) {
+  <p role="alert">{{ texts.get('search.failed') }}</p>
+} @else if (result(); as found) {
+  <section>
+    <h2 [lang]="found.learningLanguage" dir="auto">{{ found.word }}</h2>
+    @if (found.correctedFrom) {
+      <p>{{ texts.get('search.youTyped') }} {{ found.correctedFrom }}</p>
+    }
+    @if (sharedSense()) {
+      <p>{{ sharedSense() }}</p>
+    }
+
+    @for (example of found.examples; track $index) {
+      <article>
+        @if (!sharedSense()) {
+          <p>{{ example.sense }}</p>
+        }
+        <p [lang]="example.textLanguage" dir="auto">{{ example.text }}</p>
+        <p [lang]="example.translationLanguage" dir="auto">{{ example.translation }}</p>
+      </article>
+    }
+
+    <p>{{ texts.get('search.aiNote') }}</p>
+  </section>
+}
+
 <button class="button" type="button" (click)="signOut()">{{ texts.get('search.signOut') }}</button>
